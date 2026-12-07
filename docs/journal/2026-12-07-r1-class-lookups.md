@@ -21,6 +21,16 @@ Risks: a `@Redirect` conflicts with another mod's on the same call (none known);
 - Unit tests, 7, each seen failing on a planted bug and passing once it was removed: the answers not kept (`anAbsentClassReachesTheLoaderOnce`), the loader left out of the key (`eachLoaderGetsItsOwnAnswer`), a found class answered as absent (`aFoundClassIsTheOneClassForNameGives`, `forNameThrowsForAnAbsentClassAndGivesAFoundOne`), the shape check fitting everything (`doesNotFitAMethodThatNoLongerMakesTheCall`), ignoring the method's name (`doesNotFitAClassWithoutTheMethod`), never seeing the call (`fitsAMethodThatMakesTheCall`).
 - Ruled out while writing the tests: counting a found class's lookups. The JVM records the classes a loader was asked for and does not ask it again, kept answers or not, so that count proves nothing.
 
+## Review
+
+A review by an agent without this session's context found two defects and three contradictions in the docs; all are fixed:
+
+- The class was looked up inside `ConcurrentHashMap.computeIfAbsent`'s lock: a class's loading, or its static initializer (JourneyMap asks for initialized classes), that looks up again threw `IllegalStateException: Recursive update`, or from another thread could deadlock. Seen failing first (`aLookupMadeWhileLoadingAClassDoesNotBreakTheOuterOne`: `Recursive update`), then the lookup moved outside the map (`get`, then `putIfAbsent`).
+- The `@Redirect`s named their method without its descriptor, while the shape check reads name and descriptor: an overload added later could be picked by Mixin and pass the check. The injectors now give the descriptor; `PatchesMatchMixinsTest` ties each mixin's annotation to its `Patch` entry and each listed mixin to an entry, seen failing on the name-only annotations, on a planted wrong descriptor and on a mixin listed without an entry.
+- No test failed when the initialization flag was left out of the cache's key: `aLookupThatInitializesIsNotAnsweredByOneThatDidNot`, seen failing on that planted bug.
+- The shared exception is now built without a stack (`fillInStackTrace` empty), and its message says what is true: absent at its first lookup.
+- Docs: `CLAUDE.md`'s integration row still said a patch that does not apply fails the game's start, which ADR-007 changed; ADR-007 now states it amends ADR-002's version clause, and the index marks it; `CLAUDE.md` spoke of each mod's plugin while Tick has none; ADR-007 names its limit (another mod's mixin on the same call); `CLAUDE.md` held a path of the author's machine, in a public repository.
+
 ## Verified
 
 - In game, Wildcrest's play bench with the jar added (`--add-mod`): the log has `patched fancymenu 3.8.1: ...` and `patched journeymap 1.21.1-6.0.0-beta.66: ...`, and the game ran its whole scenario (Wildcrest `.bench/results/2026-12-07-1912`).
@@ -34,6 +44,9 @@ Risks: a `@Redirect` conflicts with another mod's on the same call (none known);
 
   The means stay within the 5 % between two games of the same pack, except at the peaks; the 1 % lows rise in all three scenes (5 to 17 %).
 - Profiled game with the jar (`.bench/results/2026-12-07-1923`): `Class.forName` in 0 % of the render thread's samples at the spawn (two rounds) and the peaks, against 7.0 % in the profile of 2026-12-06 (FancyMenu's `isMCEFLoaded` 3.2 %, JourneyMap's `isInstanceOf` 3.8 %).
+
+- After the review's fixes, a short game with the rebuilt jar logged both patches applied again.
+- `uv run tools/check.py`: 7 steps passed on the final tree, 11 unit tests.
 
 ## Not verified
 

@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(targets = "journeymap.common.util.ReflectionHelper", remap = false)
 abstract class JourneyMapReflectionMixin {
 
-    @Redirect(method = "isInstanceOf",
+    @Redirect(method = "isInstanceOf(Ljava/lang/Object;[Ljava/lang/String;)Z",
             at = @At(value = "INVOKE", target = "Ljava/lang/Class;forName(Ljava/lang/String;)Ljava/lang/Class;"))
     private static Class<?> heatsink$keptLookup(String name) throws ClassNotFoundException {
         return ClassLookups.forName(name, true, ClassLookups.class.getClassLoader());

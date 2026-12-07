@@ -9,7 +9,7 @@ One file per structuring decision, `NNN-title.md`. This index has one line per d
 | ADR | Decision | Date | Status |
 |-----|----------|------|--------|
 | [001](001-monorepo-of-fabric-mods.md) | Monorepo of Fabric mods, one Gradle build each | 2026-12-07 | active |
-| [002](002-minecraft-1-21-1-fabric-java-21.md) | Minecraft 1.21.1, Fabric only, Java 21 | 2026-12-07 | active |
+| [002](002-minecraft-1-21-1-fabric-java-21.md) | Minecraft 1.21.1, Fabric only, Java 21 | 2026-12-07 | active, amended by 007 |
 | [003](003-license.md) | License: LGPL-3.0-only, public repository | 2026-12-07 | active |
 | [004](004-the-check.md) | The check: ratchet, Error Prone, ruff, no layout formatter | 2026-12-07 | active |
 | [005](005-ci.md) | CI: thin callers of the shared Gradle workflow | 2026-12-07 | active |

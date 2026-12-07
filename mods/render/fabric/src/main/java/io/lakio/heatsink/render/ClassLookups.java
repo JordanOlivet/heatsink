@@ -14,12 +14,24 @@ import java.util.concurrent.ConcurrentMap;
 public final class ClassLookups {
 
     /**
-     * Thrown for every absent class after the first lookup. Built once: creating an exception records the
-     * stack, which is the cost of the repeated lookups this class removes. The callers patched catch it and
-     * drop it, as they did the original.
+     * Thrown for every absent class. Built once and without a stack: recording the stack is the cost of the
+     * repeated lookups this class removes. The callers patched catch it and drop it, as they did the
+     * original's exception.
      */
-    private static final ClassNotFoundException ABSENT =
-            new ClassNotFoundException("absent when the game started (answer kept by Heatsink: Render)");
+    private static final ClassNotFoundException ABSENT = new KeptAbsence();
+
+    private static final class KeptAbsence extends ClassNotFoundException {
+        private static final long serialVersionUID = 1L;
+
+        KeptAbsence() {
+            super("absent at its first lookup (answer kept by Heatsink: Render)");
+        }
+
+        @Override
+        public synchronized Throwable fillInStackTrace() {
+            return this;
+        }
+    }
 
     private record Key(String name, boolean initialize, ClassLoader loader) {
     }
@@ -31,7 +43,17 @@ public final class ClassLookups {
 
     /** The class of that name through that loader, as {@code Class.forName(name, initialize, loader)} gives it; empty when absent. */
     public static Optional<Class<?>> find(String name, boolean initialize, ClassLoader loader) {
-        return ANSWERS.computeIfAbsent(new Key(name, initialize, loader), ClassLookups::lookUp);
+        Key key = new Key(name, initialize, loader);
+        Optional<Class<?>> known = ANSWERS.get(key);
+        if (known != null) {
+            return known;
+        }
+        // Looked up outside the map: loading a class, and initializing it, can run code that looks up
+        // again, which inside computeIfAbsent's lock throws or, from another thread, can deadlock. Two
+        // threads may both look up a new name once; they get the same answer.
+        known = lookUp(key);
+        Optional<Class<?>> first = ANSWERS.putIfAbsent(key, known);
+        return first != null ? first : known;
     }
 
     /** {@code Class.forName(name, initialize, loader)}, answered from the kept lookups: throws the same exception for every absent class. */
