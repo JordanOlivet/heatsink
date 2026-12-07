@@ -24,10 +24,10 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
 ## Not scheduled
 
 - [ ] R-3 An integration level: a dev run that loads the targeted mods and fails when a patch does not apply
-- [~] R-4 The stores: Modrinth and CurseForge projects, and a release workflow (remains: the release workflow)
+- [x] R-4 The stores: Modrinth and CurseForge projects, and a release workflow
   - [x] R-4.1 The store texts and the icons (`docs/listing/`, `docs/art/icons/`)
   - [x] R-4.2 The projects on Modrinth and CurseForge, their settings and texts entered (the user, 2026-12-07; ids in `docs/listing/README.md`)
-  - [ ] R-4.3 A release workflow
+  - [x] R-4.3 A release workflow (ADR-009)
 
 ## Dropped
 

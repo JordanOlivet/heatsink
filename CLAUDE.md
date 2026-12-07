@@ -20,6 +20,8 @@ cd mods\render
 .\gradlew.bat fabric:runClient           # dev client (run dir: fabric\runs\client)
 ```
 
+A release (ADR-009): bump `version=` in `mods/<mod>/gradle.properties` and bring the mod's store page (`docs/listing/<mod>/`) to the release in a pull request, merge it, then push the tag `<mod>/v<version>` (`render/v0.1.0`): `.github/workflows/<mod>-release.yml` builds the jar and publishes it to Modrinth, CurseForge and a GitHub Release. Run it by hand from Actions to publish an existing tag again to a store that failed.
+
 Python 3 goes through **uv** (`uv run <script>`).
 
 ## Test levels

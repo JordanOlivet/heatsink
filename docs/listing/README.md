@@ -21,7 +21,7 @@ docs/art/icons/              the icons: <mod_id>-512.png for the stores, drawn b
 
 ## Publishing
 
-By hand on both stores until a script is needed: the summary in the project's settings, `description.md` pasted in the description editor (CurseForge: switch it to Markdown first), the icon `docs/art/icons/<mod_id>-512.png`.
+The versions are published by the release workflows (ADR-009). The pages' texts by hand on both stores until a script is needed: the summary in the project's settings, `description.md` pasted in the description editor (CurseForge: switch it to Markdown first), the icon `docs/art/icons/<mod_id>-512.png`.
 
 ## Fields set once in each project's settings
 
