@@ -1,4 +1,4 @@
-name: Heatsink: Tick Release
+name: 'Heatsink: Tick Release'
 
 # Push a tag tick/v<mods/tick/gradle.properties version>[-<pre-release>] (ADR-009, e.g. tick/v0.1.0)
 # to build the jar at that version and publish it to Modrinth, CurseForge and a GitHub Release, through
