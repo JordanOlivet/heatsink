@@ -24,6 +24,8 @@ A review by an agent without this session's context found no bug in the workflow
 - The license files inside the jars were named after the mod's name, whose ": " stops them extracting on Windows: named after the mod id now.
 - Left as it is: the first changelogs list the commits under each mod's folder, fixes to code never released included; the store versions' changelogs can be edited afterwards.
 
+- GitHub refused both workflow files on the branch's push ("a workflow file issue"): their first line, `name: Heatsink: Render Release`, held a colon followed by a space, which YAML reads as a mapping. Quoted; both files, and `ci.yml`, parse with PyYAML.
+
 ## Not verified
 
 - The workflows run: they run on the tags, after this pull request is merged.
