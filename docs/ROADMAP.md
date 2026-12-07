@@ -10,7 +10,7 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
   - [x] R-1.1 FancyMenu 3.8.1: `MCEFUtil.isMCEFLoaded`, each client tick
   - [x] R-1.2 JourneyMap 6.0.0-beta.66: the radar's Pokémon check, for each entity drawn
   - [x] R-1.3 Measured in Wildcrest's play bench, before and after (ADR-006)
-  - [ ] R-1.4 The release: the jar on GitHub
+  - [ ] R-1.4 The release: GitHub, Modrinth and CurseForge (ADR-009)
 
 ## Tick 0.1.0
 
@@ -19,15 +19,15 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
   - [x] R-2.2 The apoli patch (Origins 1.13.0-pre.3)
   - [x] R-2.3 The Extra Spell Attributes patch (1.6.0)
   - [x] R-2.4 Measured in Wildcrest's play bench, before and after (ADR-006)
-  - [ ] R-2.5 The release: the jar on GitHub
+  - [ ] R-2.5 The release: GitHub, Modrinth and CurseForge (ADR-009)
 
 ## Not scheduled
 
 - [ ] R-3 An integration level: a dev run that loads the targeted mods and fails when a patch does not apply
-- [x] R-4 The stores: Modrinth and CurseForge projects, and a release workflow
+- [~] R-4 The stores: Modrinth and CurseForge projects, and a release workflow (remains: the workflows' first run, by the tags)
   - [x] R-4.1 The store texts and the icons (`docs/listing/`, `docs/art/icons/`)
   - [x] R-4.2 The projects on Modrinth and CurseForge, their settings and texts entered (the user, 2026-12-07; ids in `docs/listing/README.md`)
-  - [x] R-4.3 A release workflow (ADR-009)
+  - [~] R-4.3 A release workflow (ADR-009) (remains: its first run, by the tags)
 
 ## Dropped
 

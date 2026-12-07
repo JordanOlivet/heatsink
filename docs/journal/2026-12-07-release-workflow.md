@@ -13,6 +13,17 @@ Risks: a release cannot be taken back from the stores once published (a version 
 - The repository variables `RENDER_MODRINTH_ID`, `RENDER_CURSEFORGE_ID`, `TICK_MODRINTH_ID`, `TICK_CURSEFORGE_ID` set with `gh variable set`; the secrets `MODRINTH_TOKEN` and `CURSEFORGE_TOKEN` set by the user (`gh secret list` shows both).
 - The two workflows, ADR-009, the release steps in `CLAUDE.md`, Tick's summary and description for 0.1.0 (its store pages still show the earlier text until the user pastes the new one).
 
+## Review
+
+A review by an agent without this session's context found no bug in the workflows against the shared workflow's `v1` (tag prefix, version check, `-Pversion` reaching the jar and its metadata, the artifact path against the `files` glob, dispatch, permissions, no dependency mc-publish would declare), and:
+
+- Tick's bundled MixinSquared 0.3.4 had never run: every game had loaded another mod's 0.3.5-beta.2. Verified: a game with only Fabric API, Extra Spell Attributes, Origins, Spell Engine and what they require (Tick the only MixinSquared provider, `mixinsquared 0.3.4` in the log) logged both patches applied, created a world and ran its scenario to its end. Extra Spell Attributes needs Spell Engine without declaring it.
+- R-4 was ticked as verified before the workflows ran: back to in progress until the tags publish.
+- Tick's page: the measure now gives its conditions (single player, Render installed in both, one game and two rounds of another), the places without a measurable gain, and the cost for creatures whose powers do change an attribute; it no longer says in which order Extra Spell Attributes checks.
+- Stale lines: the listing README and the repository's README still spoke of Tick as unreleased; R-1.4 and R-2.5 said GitHub only.
+- The license files inside the jars were named after the mod's name, whose ": " stops them extracting on Windows: named after the mod id now.
+- Left as it is: the first changelogs list the commits under each mod's folder, fixes to code never released included; the store versions' changelogs can be edited afterwards.
+
 ## Not verified
 
 - The workflows run: they run on the tags, after this pull request is merged.

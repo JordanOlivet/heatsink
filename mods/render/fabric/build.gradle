@@ -94,6 +94,7 @@ processResources {
 tasks.withType(Jar).configureEach {
     from(rootProject.rootDir.parentFile.parentFile) {
         include 'LICENSE', 'COPYING'
-        rename { "${it}_${mod_name}" }
+        // The mod id, not its name: a ": " in a file name stops it extracting on Windows.
+        rename { "${it}_${mod_id}" }
     }
 }
