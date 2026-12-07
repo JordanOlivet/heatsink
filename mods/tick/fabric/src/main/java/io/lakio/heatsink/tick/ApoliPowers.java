@@ -8,6 +8,7 @@ import java.util.function.Function;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -23,12 +24,15 @@ public final class ApoliPowers {
 
     /** (Entity, Class) List: {@code PowerHolderComponent.getPowerTypes}, or null when it cannot be reached. */
     private static final MethodHandle POWER_TYPES;
+    /** (Object) Object: {@code apoli$getOwner}, which apoli's mixin adds to AttributeInstance. */
+    private static final MethodHandle OWNER;
     /** (Object) Object: {@code ModifyAttributePowerType.getAttribute}. */
     private static final MethodHandle ATTRIBUTE_OF;
     private static final Class<?> MODIFY_ATTRIBUTE;
 
     static {
         MethodHandle powerTypes = null;
+        MethodHandle owner = null;
         MethodHandle attributeOf = null;
         Class<?> modifyAttribute = null;
         try {
@@ -39,11 +43,15 @@ public final class ApoliPowers {
             powerTypes = lookup.findStatic(holder, "getPowerTypes", MethodType.methodType(List.class, Entity.class, Class.class));
             attributeOf = lookup.findVirtual(modifyAttribute, "getAttribute", MethodType.methodType(Holder.class))
                     .asType(MethodType.methodType(Object.class, Object.class));
-        } catch (ReflectiveOperationException error) {
+            // Found at run time: the method exists only once apoli's mixin is merged into the class.
+            owner = lookup.findVirtual(AttributeInstance.class, "apoli$getOwner", MethodType.methodType(Entity.class))
+                    .asType(MethodType.methodType(Object.class, Object.class));
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
             LOG.warn("cannot reach apoli's attribute powers: the patch of its attribute handler steps aside", error);
             powerTypes = null;
         }
-        POWER_TYPES = powerTypes;
+        POWER_TYPES = owner == null ? null : powerTypes;
+        OWNER = owner;
         ATTRIBUTE_OF = attributeOf;
         MODIFY_ATTRIBUTE = modifyAttribute;
     }
@@ -52,21 +60,24 @@ public final class ApoliPowers {
     }
 
     /**
-     * Whether none of the owner's ModifyAttribute power types targets the attribute: apoli's handler then
-     * returns the value as it is. False when apoli cannot be reached, so its handler runs as written.
+     * Whether none of the instance's owner's ModifyAttribute power types targets the attribute: apoli's
+     * handler then returns the value as it is. False when apoli cannot be reached, so its handler runs as written.
      */
-    public static boolean noneTargets(Entity owner, Holder<Attribute> attribute) {
+    public static boolean noneTargets(AttributeInstance instance, Holder<Attribute> attribute) {
         if (POWER_TYPES == null) {
             return false;
         }
         try {
+            // invokeExact needs the call site's type to be the handle's, (Object) Object: the cast comes after.
+            Object found = OWNER.invokeExact((Object) instance);
+            Entity owner = (Entity) found;
             List<?> powers = (List<?>) POWER_TYPES.invokeExact(owner, MODIFY_ATTRIBUTE);
             return noneTargets(powers, attribute, ApoliPowers::attributeOf);
         } catch (RuntimeException | Error thrown) {
             // apoli's own failure, which its handler would have met the same way.
             throw thrown;
         } catch (Throwable impossible) {
-            throw new IllegalStateException("apoli's getPowerTypes declared no checked exception", impossible);
+            throw new IllegalStateException("apoli's getPowerTypes and apoli$getOwner declare no checked exception", impossible);
         }
     }
 

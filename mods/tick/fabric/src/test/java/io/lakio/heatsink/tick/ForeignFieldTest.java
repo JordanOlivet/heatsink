@@ -11,6 +11,7 @@ class ForeignFieldTest {
     public static final class Registry {
         public static String effect;
         public static Integer number = 7;
+        public static Object mixed = 5;
     }
 
     private static final ClassLoader LOADER = ForeignFieldTest.class.getClassLoader();
@@ -37,5 +38,16 @@ class ForeignFieldTest {
     @Test
     void aFieldOfAnotherTypeReadsAsAbsent() {
         assertNull(new ForeignField<>(REGISTRY, "number", String.class).get(LOADER));
+    }
+
+    // A field that failed once is not read again: the patch needing it runs on hot paths.
+    @Test
+    void aFailedReadIsNotTriedAgain() {
+        ForeignField<String> field = new ForeignField<>(REGISTRY, "mixed", String.class);
+
+        Registry.mixed = 5;
+        assertNull(field.get(LOADER));
+        Registry.mixed = "text";
+        assertNull(field.get(LOADER));
     }
 }

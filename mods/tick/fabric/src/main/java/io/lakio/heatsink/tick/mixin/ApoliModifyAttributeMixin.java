@@ -3,7 +3,6 @@ package io.lakio.heatsink.tick.mixin;
 import com.bawnorton.mixinsquared.TargetHandler;
 import io.lakio.heatsink.tick.ApoliPowers;
 import net.minecraft.core.Holder;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import org.spongepowered.asm.mixin.Mixin;
@@ -25,14 +24,11 @@ abstract class ApoliModifyAttributeMixin {
     @Shadow
     public abstract Holder<Attribute> getAttribute();
 
-    // Added to AttributeInstance by apoli's own mixin, applied before this one.
-    @Shadow(remap = false)
-    public abstract Entity apoli$getOwner();
-
     @TargetHandler(mixin = "io.github.apace100.apoli.mixin.EntityAttributeInstanceMixin", name = "apoli$modifyAttribute")
-    @Inject(method = "@MixinSquared:Handler", at = @At("HEAD"), cancellable = true)
+    // Not required (ADR-008): the plugin checks in postApply that it landed in the handler, and says so.
+    @Inject(method = "@MixinSquared:Handler", at = @At("HEAD"), cancellable = true, require = 0)
     private void heatsink$noPowerForThisAttribute(double original, CallbackInfoReturnable<Double> handler) {
-        if (ApoliPowers.noneTargets(apoli$getOwner(), getAttribute())) {
+        if (ApoliPowers.noneTargets((AttributeInstance) (Object) this, getAttribute())) {
             handler.setReturnValue(original);
         }
     }

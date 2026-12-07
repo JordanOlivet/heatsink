@@ -29,8 +29,20 @@ Risks: a getHealth() called before the entity's effects map exists would now rea
 ## Done
 
 - `Patch` and `HeatsinkTickMixinPlugin` (the plugin reads the other mod's mixin class), `ForeignField`, `EsaDissolution`, `ApoliPowers`, the two mixins, MixinSquared in the build (from its mirror: its author's repository answered HTTP 530), ADR-008.
-- Unit tests, 12, each seen failing on a planted bug and passing once it was removed: the shape check fitting any handler, ignoring the handler's name, never seeing the call; a mixin naming another handler; a mixin listed without an entry; apoli's rule comparing with `equals`, always or never answering "none"; the field reader not keeping its value, not checking its type, throwing on a missing class. One plant first failed to compile (Error Prone refuses an ignored `hashCode()`), so its results were stale; it was planted again another way.
+- Unit tests, 12 before the review (21 after it, below), each seen failing on a planted bug and passing once it was removed: the shape check fitting any handler, ignoring the handler's name, never seeing the call; a mixin naming another handler; a mixin listed without an entry; apoli's rule comparing with `equals`, always or never answering "none"; the field reader not keeping its value, not checking its type, throwing on a missing class. One plant first failed to compile (Error Prone refuses an ignored `hashCode()`), so its results were stale; it was planted again another way.
 - In game (a short game on Wildcrest's template world with the jar added): `patched extraspellattributes 1.6.0+1.21.1: ...` and `patched apoli 2.12.0-pre.3+mc.1.21.1: ...` in the log, the scenario run to its end, no error from Heatsink, 837 error lines against 903 in a game without it.
+
+## Review
+
+A deep review by an agent without this session's context found no value the patches change with the versions Wildcrest ships, and these latent defects; all are fixed or recorded:
+
+- The field reader tried again on each call after a failure: on a hot path, a renamed field in a later Extra Spell Attributes would have cost a reflective look-up and an exception on each health read. It now remembers the failure (`aFailedReadIsNotTriedAgain`, seen failing first).
+- The shape check passed on a single call: an `||` in place of the `&&`, another effect read, another power type would have passed and changed values. A patch now relies on the start of the handler, every instruction in order with where each branch leaves, and on apoli's filtering lambda (`Shape`); `ShapeTest` and `ShapesFitTargetModsTest` (the shapes against the targeted jars, where `HEATSINK_MODS_DIR` names them) cover it, each seen failing on planted bugs.
+- A handler never merged (another mod cancelling the targeted mixin) would have stopped the game, every injection being required. The injectors are now not required, and the plugin logs `patched` only after checking in `postApply` that the merged handler calls the injector (`HandlerCallsInjectorTest`); the `@Shadow` of apoli's owner method, which would have failed the same way, became a method handle resolved at run time.
+- MixinSquared's version: three of Wildcrest's mods bring 0.3.4 or later, not eleven; its games load 0.3.5-beta.2. MixinSquared targets a handler by name only: recorded in ADR-008, with `PatchesMatchMixinsTest` tying each injector's parameters, priority and selector to its patch.
+- Docs: ADR-008 amends ADR-007 for these points, the index marks it, `CLAUDE.md` no longer says every mixin names its target as a string.
+
+The method handle replacing the `@Shadow` crashed the first game run with it (`WrongMethodTypeException`: the cast in front of `invokeExact` made the call site `(Object)Entity`, the handle being `(Object)Object`). No unit test reaches it, apoli's classes being needed; the game was the verification: it crashed before the fix and ran its whole scenario after it, both patches confirmed.
 
 ## Verified
 
@@ -45,7 +57,12 @@ Risks: a getHealth() called before the entity's effects map exists would now rea
   At the spawn, the busiest place (about 185 entities within 96 blocks), the tick falls by 13.5 % and the rounds do not overlap; the forest and the peaks, with fewer entities, stay within their noise. The frame rates stay the same, as expected of a server patch.
 - Profiled game with both jars (Wildcrest `.bench/results/2026-12-07-2123`, 2078 server samples at the spawn): Extra Spell Attributes' health handler in 1.0 % of them (5.4 % before), apoli's attribute handler 1.1 % (5.3 %); Extra Spell Attributes in all 2.1 % (6.2 %), apoli 9.0 % (12.9 %). What is left of apoli is mostly its `updateItemStackHolder` (3.6 %), its type tag handler (1.1 %) and its attribute map handlers (0.9 %).
 
+- After the review, one more game with the final jar (Wildcrest `.bench/results/2026-12-07-2205`): the spawn's tick 21.4 and 21.7 ms in two rounds and 42.2 in the first (one spike), against 22.3 to 26.3 for Render alone. Over the two games with Tick the gain at the spawn is 8 to 13 %, within the about 5 % two games of the same pack differ by; the profile of the first game shows where it comes from.
+
 ## Not verified
+
+- MixinSquared 0.3.4 itself at run time: Wildcrest's games load 0.3.5-beta.2, which another mod brings.
+- When a power does target the attribute, apoli's power types are listed twice (once by the patch, once by apoli's handler): a cost for players with attribute powers, not measured apart.
 
 - A game where a patch does not fit (other versions of Extra Spell Attributes or apoli): the shape check's unit tests stand in for it.
 - A dedicated server: the patches run on the integrated server of a single player game; their code is the same on a dedicated server.

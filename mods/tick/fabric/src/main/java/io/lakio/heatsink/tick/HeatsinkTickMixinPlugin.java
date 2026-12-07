@@ -7,7 +7,10 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.fabricmc.loader.api.FabricLoader;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodInsnNode;
+import org.objectweb.asm.tree.MethodNode;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -23,18 +26,49 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
 
     private static final Logger LOG = LoggerFactory.getLogger("Heatsink: Tick");
 
+    private static final String LIVING = "net/minecraft/class_1309";
+    private static final String APOLI_MIXIN = "io/github/apace100/apoli/mixin/EntityAttributeInstanceMixin";
+    private static final String ATTRIBUTE_POWER = "io/github/apace100/apoli/power/type/ModifyAttributePowerType";
+
     // Read from Extra Spell Attributes 1.6.0 and apoli 2.12.0-pre.3 (inside Origins 1.13.0-pre.3), the
-    // versions Wildcrest ships (2026-12-07). Their names are the game's intermediary ones, as in their jars.
-    // Package-private for PatchesMatchMixinsTest, which ties each entry to its mixin.
+    // versions Wildcrest ships (2026-12-07), in the game's intermediary names, as in their jars. Each shape is
+    // what the patch's reasoning rests on; ShapesFitTargetModsTest holds them against those jars.
+    // Package-private for the tests, which tie each entry to its mixin and to the jars.
     static final Map<String, Patch> PATCHES = List.of(
+            // The handler acts only when the attribute is above zero and the effect is there, both branches
+            // leaving to its return otherwise, and reads nothing else first: without the effect it does nothing.
             new Patch("EsaHealthDissolutionMixin", "extraspellattributes", "com.extraspellattributes.mixin.LivingEntityMixin",
-                    "getHealthDissolution", "(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V",
-                    "net/minecraft/class_1309", "method_6059", "(Lnet/minecraft/class_6880;)Z",
+                    "getHealthDissolution",
+                    List.of(new Shape("getHealthDissolution", "(Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfoReturnable;)V", List.of(
+                            "ALOAD 0", "CHECKCAST " + LIVING, "ASTORE 2", "ALOAD 2",
+                            "GETSTATIC com/extraspellattributes/ReabsorptionInit.DISSOLUTION",
+                            "INVOKEVIRTUAL " + LIVING + ".method_45325(Lnet/minecraft/class_6880;)D",
+                            "DCONST_0", "DCMPL", "IFLE>RETURN", "ALOAD 2",
+                            "GETSTATIC com/extraspellattributes/ReabsorptionInit.DISSOLUTIONEFFECT",
+                            "INVOKEVIRTUAL " + LIVING + ".method_6059(Lnet/minecraft/class_6880;)Z",
+                            "IFEQ>RETURN"))),
+                    "heatsink$onlyWithTheEffect",
                     "Extra Spell Attributes' dissolution check, on each read of a living entity's health, looks at the effect first"),
+            // The handler lists the owner's ModifyAttribute power types, keeps those whose attribute is this one
+            // (the lambda, by reference) and returns the value as it is when they give no modifier.
             new Patch("ApoliModifyAttributeMixin", "apoli", "io.github.apace100.apoli.mixin.EntityAttributeInstanceMixin",
-                    "apoli$modifyAttribute", "(D)D",
-                    "io/github/apace100/apoli/component/PowerHolderComponent", "getPowerTypes",
-                    "(Lnet/minecraft/class_1297;Ljava/lang/Class;)Ljava/util/List;",
+                    "apoli$modifyAttribute",
+                    List.of(new Shape("apoli$modifyAttribute", "(D)D", List.of(
+                                    "ALOAD 0", "INVOKEVIRTUAL " + APOLI_MIXIN + ".apoli$getOwner()Lnet/minecraft/class_1297;",
+                                    "LDC L" + ATTRIBUTE_POWER + ";",
+                                    "INVOKESTATIC io/github/apace100/apoli/component/PowerHolderComponent.getPowerTypes(Lnet/minecraft/class_1297;Ljava/lang/Class;)Ljava/util/List;",
+                                    "INVOKEINTERFACE java/util/List.stream()Ljava/util/stream/Stream;",
+                                    "ALOAD 0", "INVOKEDYNAMIC test(L" + APOLI_MIXIN + ";)Ljava/util/function/Predicate;",
+                                    "INVOKEINTERFACE java/util/stream/Stream.filter(Ljava/util/function/Predicate;)Ljava/util/stream/Stream;",
+                                    "INVOKEDYNAMIC apply()Ljava/util/function/Function;",
+                                    "INVOKEINTERFACE java/util/stream/Stream.flatMap(Ljava/util/function/Function;)Ljava/util/stream/Stream;",
+                                    "INVOKEINTERFACE java/util/stream/Stream.toList()Ljava/util/List;",
+                                    "ASTORE 3", "ALOAD 3", "INVOKEINTERFACE java/util/List.isEmpty()Z", "IFEQ", "DLOAD 1", "DRETURN")),
+                            new Shape("lambda$apoli$modifyAttribute$0", "(L" + ATTRIBUTE_POWER + ";)Z", List.of(
+                                    "ALOAD 1", "INVOKEVIRTUAL " + ATTRIBUTE_POWER + ".getAttribute()Lnet/minecraft/class_6880;",
+                                    "ALOAD 0", "INVOKEVIRTUAL " + APOLI_MIXIN + ".method_6198()Lnet/minecraft/class_6880;",
+                                    "IF_ACMPNE"))),
+                    "heatsink$noPowerForThisAttribute",
                     "apoli's attribute powers, on each read of an attribute, skipped when none targets the attribute")
     ).stream().collect(Collectors.toMap(Patch::mixin, Function.identity()));
 
@@ -58,7 +92,7 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
             return false;
         }
         if (!FabricLoader.getInstance().isModLoaded(patch.modId())) {
-            LOG.info("{} is not loaded: no patch of its handler {}.{}", patch.modId(), patch.foreignMixin(), patch.method());
+            LOG.info("{} is not loaded: no patch of its handler {}.{}", patch.modId(), patch.foreignMixin(), patch.handler());
             return false;
         }
         ClassNode handlerClass;
@@ -70,7 +104,7 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
         }
         if (!patch.fits(handlerClass)) {
             LOG.warn("{} {}: {}.{} no longer has the shape the patch was written against: the patch is left out",
-                    patch.modId(), version(patch.modId()), patch.foreignMixin(), patch.method());
+                    patch.modId(), version(patch.modId()), patch.foreignMixin(), patch.handler());
             return false;
         }
         return true;
@@ -92,7 +126,31 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
         Patch patch = PATCHES.get(mixinClassName.substring(mixinPackage.length()));
-        LOG.info("patched {} {}: {}", patch.modId(), version(patch.modId()), patch.what());
+        // The injector is not required (require = 0): when the other mod's handler was not merged (another mod
+        // cancelled its mixin), nothing calls it, and the game starts as it would without the patch.
+        if (handlerCallsInjector(targetClass, patch)) {
+            LOG.info("patched {} {}: {}", patch.modId(), version(patch.modId()), patch.what());
+        } else {
+            LOG.warn("{} {}: its handler {} is not in {} after the mixins applied: the patch did not apply",
+                    patch.modId(), version(patch.modId()), patch.handler(), targetClassName);
+        }
+    }
+
+    /** Whether the merged handler (its name ends with $ and the handler's, as Mixin merges it: for instance
+     * handler$hga000$extraspellattributes$getHealthDissolution, modifyReturnValue$bgi000$apoli$modifyAttribute)
+     * calls the patch's injector. */
+    static boolean handlerCallsInjector(ClassNode targetClass, Patch patch) {
+        String mergedSuffix = "$" + patch.handler();
+        for (MethodNode method : targetClass.methods) {
+            if (method.name.endsWith(mergedSuffix) && method.desc.equals(patch.handlerDescriptor())) {
+                for (AbstractInsnNode instruction : method.instructions) {
+                    if (instruction instanceof MethodInsnNode call && call.name.contains(patch.injector())) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     private static String version(String modId) {
