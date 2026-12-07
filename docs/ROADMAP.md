@@ -21,6 +21,8 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
 
 ## Dropped
 
+- [-] R-6 apoli's owner writes on each attribute read and each `getType` (`ThreadLocal.set`, about 1.2 % of Wildcrest's server thread at its spawn each): setting only when the value differs would trade the `set` for a `get`, which costs about half of it in the same profile, for a gain no one could state without a measure (the user, 2026-12-08; `docs/journal/2026-12-07-r5-apoli-slots.md`)
+
 ## Released
 
 ### Render 0.1.0 — 2026-12-07 (`render/v0.1.0`)
