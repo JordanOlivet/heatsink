@@ -22,6 +22,17 @@ repositories {
         }
         filter { includeGroup('org.parchmentmc.data') }
     }
+    // MixinSquared (ADR-008): the mirror its README names. Its author's repository was down on 2026-12-07
+    // (HTTP 530), and Gradle stops at an answering repository's error instead of trying the next one.
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'MixinSquared mirror'
+                url = 'https://maven.enjarai.dev/mirrors'
+            }
+        }
+        filter { includeGroup('com.github.bawnorton.mixinsquared') }
+    }
 }
 
 dependencies {
@@ -32,6 +43,8 @@ dependencies {
     }
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    // MixinSquared (ADR-008), inside the jar: the patches reach other mods' mixin handlers through it.
+    include(modImplementation(annotationProcessor("com.github.bawnorton.mixinsquared:mixinsquared-fabric:${mixinsquared_version}")))
 
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
