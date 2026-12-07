@@ -1,0 +1,107 @@
+package io.lakio.heatsink.tick;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import it.unimi.dsi.fastutil.ints.IntIterator;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
+import it.unimi.dsi.fastutil.ints.IntSet;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import java.util.NoSuchElementException;
+import org.junit.jupiter.api.Test;
+
+/** The copy of apoli's slot numbers gives what the set gives, without boxing a number twice. */
+class FrozenSlotsTest {
+
+    // Numbers like the game's slot ranges: most past Integer's cache of -128 to 127.
+    private static IntSet slots() {
+        return new IntOpenHashSet(new int[] {0, 8, 36, 98, 99, 100, 103, 200, 226, 300, 400, 499, 500, 503});
+    }
+
+    /** What a loop through Iterator.next sees, as apoli's forEachStack walks the set. */
+    @SuppressWarnings("deprecation")
+    private static List<Integer> walked(IntSet set) {
+        List<Integer> seen = new ArrayList<>();
+        Iterator<Integer> iterator = set.iterator();
+        while (iterator.hasNext()) {
+            seen.add(iterator.next());
+        }
+        return seen;
+    }
+
+    @Test
+    void itGivesTheSetsNumbersInTheSetsOrder() {
+        IntSet live = slots();
+        IntSet frozen = FrozenSlots.of(live);
+
+        assertEquals(walked(live), walked(frozen));
+        assertEquals(live.size(), frozen.size());
+        IntIterator numbers = frozen.iterator();
+        for (int value : live) {
+            assertEquals(value, numbers.nextInt());
+        }
+        assertFalse(numbers.hasNext());
+    }
+
+    @Test
+    void itBoxesEachNumberOnce() {
+        IntSet frozen = FrozenSlots.of(slots());
+
+        List<Integer> first = walked(frozen);
+        List<Integer> second = walked(frozen);
+        for (int index = 0; index < first.size(); index++) {
+            assertSame(first.get(index), second.get(index), "slot " + first.get(index));
+        }
+    }
+
+    @Test
+    void itIsKeptWhileTheSetIsTheSame() {
+        IntSet live = slots();
+
+        assertSame(FrozenSlots.of(live), FrozenSlots.of(live));
+    }
+
+    @Test
+    void itIsMadeAgainForAnotherSetOrAnotherSize() {
+        IntSet live = slots();
+        IntSet before = FrozenSlots.of(live);
+
+        live.add(600);
+        IntSet grown = FrozenSlots.of(live);
+        assertNotSame(before, grown);
+        assertTrue(grown.contains(600));
+        assertEquals(walked(live), walked(grown));
+
+        assertNotSame(grown, FrozenSlots.of(slots()));
+    }
+
+    @Test
+    void itAnswersContainsLikeTheSet() {
+        IntSet live = slots();
+        IntSet frozen = FrozenSlots.of(live);
+
+        for (int key = -5; key < 700; key++) {
+            assertEquals(live.contains(key), frozen.contains(key), "slot " + key);
+        }
+    }
+
+    @Test
+    @SuppressWarnings("deprecation")
+    void itIsReadOnlyAndEndsLikeAnIterator() {
+        IntSet frozen = FrozenSlots.of(slots());
+
+        assertThrows(UnsupportedOperationException.class, () -> frozen.add(700));
+        Iterator<Integer> iterator = frozen.iterator();
+        while (iterator.hasNext()) {
+            iterator.next();
+        }
+        assertThrows(NoSuchElementException.class, iterator::next);
+        assertThrows(UnsupportedOperationException.class, iterator::remove);
+    }
+}

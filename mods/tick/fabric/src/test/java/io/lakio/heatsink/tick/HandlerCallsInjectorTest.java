@@ -44,8 +44,15 @@ class HandlerCallsInjectorTest {
     }
 
     @Test
+    void theModsOwnMethodThatCallsTheInjectorIsPatched() {
+        assertTrue(HeatsinkTickMixinPlugin.handlerCallsInjector(merged("check", DESCRIPTOR, true), PATCH));
+        assertFalse(HeatsinkTickMixinPlugin.handlerCallsInjector(merged("check", DESCRIPTOR, false), PATCH));
+    }
+
+    @Test
     void anotherMethodCallingTheInjectorDoesNotCount() {
         assertFalse(HeatsinkTickMixinPlugin.handlerCallsInjector(merged("handler$hga000$some_mod$otherCheck", DESCRIPTOR, true), PATCH));
+        assertFalse(HeatsinkTickMixinPlugin.handlerCallsInjector(merged("recheck", DESCRIPTOR, true), PATCH));
         assertFalse(HeatsinkTickMixinPlugin.handlerCallsInjector(merged("handler$hga000$some_mod$check", "()V", true), PATCH));
     }
 }
