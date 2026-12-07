@@ -1,1 +1,1 @@
-Takes off the server tick work that other mods repeat for nothing, one measured fix at a time. Each fix applies only where the targeted code still fits. No release yet.
+Takes off the server tick work that other mods repeat for nothing: Extra Spell Attributes' health check and Origins' attribute powers, when they change nothing. Each fix applies only where the targeted code still fits.
