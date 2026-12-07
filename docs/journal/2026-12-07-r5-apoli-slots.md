@@ -20,3 +20,35 @@ From apoli 2.12.0-pre.3, inside Origins 1.13.0-pre.3, the version Wildcrest ship
 ## The second lead, not done
 
 The second patch planned with this one, apoli's attribute container handler `setAttributeInstanceOwner` (1.2 % of the server thread at the spawn), rested on a wrong reading: its cost is not the `WeakReference` it makes for each attribute instance, but `ThreadLocal.set`. apoli keeps the owner of each entity type's shared attribute supplier in a `ThreadLocal`, and sets it on each attribute read; its type tag handler `modifyTypeTag` does the same on each `getType` (1.2 %). Setting only when the value differs would replace a `set` with a `get`, which shows in the same profile at about half the cost of the `set` (18 samples against 30): the gain is not known without a measure. Left to the user's decision.
+
+## Done
+
+- `FrozenSlots`: the read-only copy, its numbers boxed once, kept while apoli hands the same set with the same size; a copy that does not hold each number of the set once is not kept (the set is walked as it is, with a warning).
+- `ApoliInventorySlotsMixin`: a `@Redirect` of `forEachStack`'s call to `getAllSlots`, `getAllSlots` shadowed; its `Patch` entry checks the start of `forEachStack` and all of `getAllSlots`.
+- The plugin's `postApply` check accepts a mod's own method; `PatchesMatchMixinsTest` ties such a patch to its mixin's target, method and `@At` call, and fails on a MixinExtras injector (ADR-010).
+
+## Review
+
+An agent without this session's context reviewed the diff:
+
+- A copy taken while another thread fills the set at its first read could miss numbers yet have the final size, and be kept for the whole game: such a copy is no longer kept (test `aCopyThatMissesNumbersIsNotKept`, seen failing with the check removed).
+- The shape cannot prove that no other method writes the set: said in the plan's risks and in the plugin's comment.
+- `CLAUDE.md` said Tick patched only handlers: it follows, with ADR-010.
+- Two log lines spoke of a handler for every patch: they name the method now.
+- `PatchesMatchMixinsTest` did not check the injector's `@At`: it does (seen failing with another call named).
+- The binary-search `contains` had no caller: gone.
+- Left as they are: no test ties a static injector to a static target (Mixin refuses the mismatch at start, as for any mixin); `ShapesFitTargetModsTest` skips every patch when one targeted class is missing from the folder (older code, not this subject's).
+
+Found after the review, in game: the first version injected with MixinExtras' `@ModifyExpressionValue`, which MixinExtras applies after every mixin of the class, past the plugin's `postApply`. The patch ran, yet the log said `the patch's injector did not land`. It is a Mixin `@Redirect` now; `eachInjectorIsOneOfMixinsOwn` was seen failing on the first version.
+
+## Verified
+
+- Unit tests and the shapes against Wildcrest's apoli (`HEATSINK_MODS_DIR` set): 30 tests, none failed. Each new test was seen failing once, on a bug planted and removed (`FrozenSlotsTest`'s seven, the own-method case of `HandlerCallsInjectorTest`, the target and `@At` checks of `PatchesMatchMixinsTest`, the new shape in `ShapesFitTargetModsTest`).
+- `uv run tools/check.py`: 7 steps passed.
+- In game, Wildcrest with the released Render 0.1.0 and this Tick jar, 2026-12-07 23:57: `patched apoli 2.12.0-pre.3+mc.1.21.1: apoli's item stack links, on each living entity's tick, walk the slot numbers without boxing them`, no warning from the copy.
+- Wildcrest's play bench (its `docs/perf.md`), against the released Render and Tick 0.1.0: the spawn's tick 20.9 ms (rounds 19.5 to 26.0), 20.2 with the first version, 19.0 with this one (rounds 18.3 to 20.5): within the noise, as expected of about 1 % of the server thread. The profiled game, with the first version: apoli's item stack holder update in 2.1 % of the server thread's samples over the whole game, against 3.0 % with Tick 0.1.0.
+
+## Not verified
+
+- The profile of the final `@Redirect` version: the measured profile is the `@ModifyExpressionValue` version's, which ran the same copy.
+- A dedicated server.

@@ -8,8 +8,8 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
 
 - [~] R-5 apoli's item stack holder update on each living entity's tick, about 3.6 % of Wildcrest's server thread at its spawn
   - [x] R-5.1 What `InventoryUtil.forEachStack` repeats for nothing (apoli 2.12.0-pre.3): the slot numbers' boxing
-  - [~] R-5.2 The patch: a read-only copy of the slot set, boxed once
-  - [ ] R-5.3 Measured in Wildcrest's play bench, before and after (ADR-006)
+  - [x] R-5.2 The patch: a read-only copy of the slot set, boxed once
+  - [x] R-5.3 Measured in Wildcrest's play bench, before and after (ADR-006)
 
 ## Not scheduled
 

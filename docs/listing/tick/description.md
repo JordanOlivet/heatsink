@@ -6,12 +6,13 @@ Fabric · Minecraft 1.21.1 · server, and single player
 
 - **Extra Spell Attributes**: its dissolution check runs on every read of a creature's health and, with Origins installed, goes through the creature's powers each time. Heatsink: Tick lets it run only for creatures under the dissolution effect, the only ones it can change: the health is the same.
 - **Origins (apoli)**: on every read of any attribute of any creature, apoli looks through the creature's attribute powers. When none of them changes that attribute, Heatsink gives the value straight away; otherwise apoli works as usual.
+- **Origins (apoli)**, on every tick of every creature: apoli goes through the numbers of all inventory slots, and makes a new number object for most of them each time. Heatsink hands it a copy of that list whose numbers are made once.
 
 The targeted mods give the same values as before. A creature with a power that does change an attribute costs a little more than before for that attribute; every other one, less.
 
 ## Measured
 
-In the modpack where they were found, in single player with Heatsink: Render installed in both cases, at a spawn with about 185 entities around: Extra Spell Attributes' health check took 5.4 % of the server thread, 1.0 % with Heatsink: Tick; apoli's attribute check 5.3 %, 1.1 % with it. The server's tick there fell from 23.7 ms to 20.5 ms in one game, and to 21.4 and 21.7 ms in two rounds of a second one (its third round had a 42 ms spike): 8 to 13 %. Places with fewer entities showed no measurable gain. Expect the gain to depend on your pack.
+In the modpack where they were found, in single player with Heatsink: Render installed in both cases, at a spawn with about 185 entities around: Extra Spell Attributes' health check took 5.4 % of the server thread, 1.0 % with Heatsink: Tick; apoli's attribute check 5.3 %, 1.1 % with it. The server's tick there fell from 23.7 ms to 20.5 ms in one game, and to 21.4 and 21.7 ms in two rounds of a second one (its third round had a 42 ms spike): 8 to 13 %. Places with fewer entities showed no measurable gain. apoli's slot walk took 3.0 % of the server thread over the whole test, 2.1 % with Heatsink: Tick 0.2.0. Expect the gain to depend on your pack.
 
 ## Safe by design
 
