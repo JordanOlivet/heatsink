@@ -4,12 +4,7 @@ Fabric · Minecraft 1.21.1 · server, and single player
 
 ## Not there yet
 
-No release yet. Its first fixes are in progress: work that the server tick spends on Origins' attribute calculations and on Extra Spell Attributes, at a busy spawn.
-
-## Safe by design
-
-- A fix applies only when its mod is installed and its code is still the one the fix was written for. Otherwise the fix is skipped, with a warning in the log, and the game runs as it would without Heatsink.
-- Each fix that applies writes one line to the log.
+No release yet. Its first fixes are in progress: work that the server tick spends on Origins' attribute calculations and on Extra Spell Attributes, at a busy spawn. They will be safe the way Heatsink: Render's are: a fix will apply only when its mod is installed and its code still has the shape the fix needs, and say so in the log.
 
 ## Packs
 

@@ -5,17 +5,17 @@ Fabric · Minecraft 1.21.1 · client only
 ## What it does
 
 - **FancyMenu**: on every client tick, FancyMenu checks whether the MCEF browser library is installed. Without MCEF, each check failed again, at a cost. Heatsink keeps the first answer.
-- **JourneyMap**: for each entity on its radar, JourneyMap checks whether it is a Cobblemon or a Pixelmon creature. When one of those mods is not installed, each check for it failed again. Heatsink keeps the first answer too. The more entities around you, the more it saves.
+- **JourneyMap**: for each entity on its radar, JourneyMap checks whether it is a Cobblemon or a Pixelmon creature. When one of those mods is not installed, each check for it failed again. Heatsink keeps the first answer too, so the saving should grow with the number of entities around you.
 
 The targeted mods give the same answers as before, only faster.
 
 ## Measured
 
-In the modpack where they were found, these checks took 7 % of the render thread at the spawn; with Heatsink: Render, none. The 1 % lows rose by 5 to 17 % depending on the place, and the frame rate by up to 9 %. The gain depends on your pack: the more entities and the busier your render thread, the more it shows.
+In the modpack where they were found, these checks took 7 % of the render thread at the spawn; with Heatsink: Render, none. One game with it and one without, back to back, in three places: the 1 % lows rose by 5 to 17 %; the mean frame rate by 3 % at the spawn, 0 % in a forest and 9 % on a mountain top, where only the last stands out of the 5 % two games of the same pack can differ by. Expect the gain to depend on your pack.
 
 ## Safe by design
 
-- A fix applies only when its mod is installed and its code is still the one the fix was written for. Otherwise the fix is skipped, with a warning in the log, and the game runs as it would without Heatsink.
+- A fix applies only when its mod is installed and its code still has the shape the fix needs. Otherwise the fix is skipped, the log says why, and the game runs as it would without Heatsink.
 - Each fix that applies writes one line to the log: `patched <mod> <version>: ...`.
 - Without FancyMenu or JourneyMap, Heatsink: Render does nothing.
 

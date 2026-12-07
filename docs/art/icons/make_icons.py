@@ -1,6 +1,6 @@
 """The Heatsink icons, drawn on a 32x32 grid and exported without smoothing.
 
-    python -I docs/art/icons/make_icons.py
+    uv run docs/art/icons/make_icons.py
 
 One mark for every Heatsink mod, a heatsink (its fins, the chip it cools, its heat), inside a contour of
 each mod's own: a screen for Render, which eases the frames, a clock dial for Tick, which eases the

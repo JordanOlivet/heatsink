@@ -6,7 +6,7 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
 
 ## Render 0.1.0
 
-- [~] R-1 Lookups of absent classes on the render thread, about 6 % of it at Wildcrest's spawn (Wildcrest's R-5.5)
+- [~] R-1 Lookups of absent classes on the render thread, 7 % of it at Wildcrest's spawn (Wildcrest's R-5.5)
   - [x] R-1.1 FancyMenu 3.8.1: `MCEFUtil.isMCEFLoaded`, each client tick
   - [x] R-1.2 JourneyMap 6.0.0-beta.66: the radar's Pokémon check, for each entity drawn
   - [x] R-1.3 Measured in Wildcrest's play bench, before and after (ADR-006)

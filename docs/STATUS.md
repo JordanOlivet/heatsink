@@ -7,3 +7,4 @@ Where Heatsink stands. What comes next, in order, is in `docs/ROADMAP.md`; the r
 - Bootstrapped on 2026-12-07 (`docs/journal/2026-12-07-bootstrap.md`): two Fabric 1.21.1 mods, Heatsink: Render (`mods/render`) and Heatsink: Tick (`mods/tick`), each a Gradle build with a `fabric` subproject. Render holds its first patches (R-1): FancyMenu's and JourneyMap's lookups of absent classes, answered from kept lookups, applied only where the targeted code fits (ADR-007). Tick holds no patch yet.
 - The check is `uv run tools/check.py` (ADR-004), CI runs it (ADR-005).
 - No release. The first patches are R-1 (Render) and R-2 (Tick), found by profiling the Wildcrest modpack; their proof is Wildcrest's play bench (ADR-006).
+- The store pages are being set up (R-4): their texts and the icons are in `docs/listing/` and `docs/art/icons/`; the projects are created by the user.
