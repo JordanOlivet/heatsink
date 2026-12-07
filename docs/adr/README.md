@@ -15,5 +15,6 @@ One file per structuring decision, `NNN-title.md`. This index has one line per d
 | [005](005-ci.md) | CI: thin callers of the shared Gradle workflow | 2026-12-07 | active |
 | [006](006-measured-in-wildcrest.md) | Every patch is measured in Wildcrest's play bench | 2026-12-07 | active |
 | [007](007-a-patch-applies-where-it-fits.md) | A patch applies where it fits, whatever the targeted mod's version | 2026-12-07 | active, amended by 008 |
-| [008](008-mixinsquared-for-other-mods-handlers.md) | MixinSquared, inside Tick's jar, to patch other mods' mixin handlers | 2026-12-07 | active |
+| [008](008-mixinsquared-for-other-mods-handlers.md) | MixinSquared, inside Tick's jar, to patch other mods' mixin handlers | 2026-12-07 | active, amended by 010 |
 | [009](009-versioning-and-release.md) | Versioning and release: SemVer per mod, tags per mod, published by CI | 2026-12-07 | active |
+| [010](010-tick-patches-a-mods-own-method-too.md) | Tick patches a mod's own method too, its injector not required | 2026-12-07 | active |

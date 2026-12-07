@@ -81,6 +81,24 @@ class FrozenSlotsTest {
         assertNotSame(grown, FrozenSlots.of(slots()));
     }
 
+    // A copy taken while another thread fills the set: the final size, but a number missing and one twice.
+    @Test
+    void aCopyThatMissesNumbersIsNotKept() {
+        IntSet live = new IntOpenHashSet(slots()) {
+            @Override
+            public int[] toIntArray() {
+                int[] read = super.toIntArray();
+                read[1] = read[0];
+                return read;
+            }
+        };
+
+        assertSame(live, FrozenSlots.of(live));
+        assertFalse(FrozenSlots.faithful(live, new int[] {0, 8}));
+        assertFalse(FrozenSlots.faithful(slots(), new int[] {0, 8, 36, 98, 99, 100, 103, 200, 226, 300, 400, 499, 500, 504}));
+        assertTrue(FrozenSlots.faithful(slots(), slots().toIntArray()));
+    }
+
     @Test
     void itAnswersContainsLikeTheSet() {
         IntSet live = slots();

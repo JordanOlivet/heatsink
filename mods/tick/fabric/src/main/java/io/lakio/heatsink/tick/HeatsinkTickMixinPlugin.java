@@ -72,8 +72,9 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                                     "IF_ACMPNE"))),
                     "heatsink$noPowerForThisAttribute",
                     "apoli's attribute powers, on each read of an attribute, skipped when none targets the attribute"),
-            // apoli's own method, not a handler: it starts by walking the set of every slot number through
-            // Iterator.next, and that set is filled once, at its first read, and only read after.
+            // apoli's own method, not a handler (ADR-010): it starts by walking the set of every slot number
+            // through Iterator.next, and getAllSlots fills that set only when it is empty. That no other method
+            // writes the set was read in the jar, not checked here.
             new Patch("ApoliInventorySlotsMixin", "apoli", "io.github.apace100.apoli.util.InventoryUtil",
                     "forEachStack",
                     List.of(new Shape("forEachStack", "(Lnet/minecraft/class_1297;Ljava/util/function/Consumer;)V", List.of(
@@ -117,7 +118,7 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
             return false;
         }
         if (!FabricLoader.getInstance().isModLoaded(patch.modId())) {
-            LOG.info("{} is not loaded: no patch of its handler {}.{}", patch.modId(), patch.foreignMixin(), patch.handler());
+            LOG.info("{} is not loaded: no patch of {}.{}", patch.modId(), patch.foreignMixin(), patch.handler());
             return false;
         }
         ClassNode handlerClass;
@@ -157,7 +158,7 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
         if (handlerCallsInjector(targetClass, patch)) {
             LOG.info("patched {} {}: {}", patch.modId(), version(patch.modId()), patch.what());
         } else {
-            LOG.warn("{} {}: its handler {} is not in {} after the mixins applied: the patch did not apply",
+            LOG.warn("{} {}: the patch's injector did not land in {} of {} (the method missing, or another mod changed it): the patch did not apply",
                     patch.modId(), version(patch.modId()), patch.handler(), targetClassName);
         }
     }
