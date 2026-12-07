@@ -27,7 +27,7 @@ By hand on both stores until a script is needed: the summary in the project's se
 
 | Field | Heatsink: Render | Heatsink: Tick |
 |---|---|---|
-| CurseForge project | `1859555` | not created yet |
+| CurseForge project | `1859555` | `1859558` |
 | Modrinth project | not created yet | not created yet |
 | Modrinth categories | Optimization, Utility | Optimization, Utility |
 | CurseForge categories | Performance; Utility & QoL (to check in the form) | Performance; Server Utility (to check in the form) |
