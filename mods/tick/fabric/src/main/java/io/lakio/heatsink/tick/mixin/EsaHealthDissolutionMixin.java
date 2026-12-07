@@ -23,7 +23,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 abstract class EsaHealthDissolutionMixin {
 
     @TargetHandler(mixin = "com.extraspellattributes.mixin.LivingEntityMixin", name = "getHealthDissolution")
-    @Inject(method = "@MixinSquared:Handler", at = @At("HEAD"), cancellable = true)
+    // Not required (ADR-008): the plugin checks in postApply that it landed in the handler, and says so.
+    @Inject(method = "@MixinSquared:Handler", at = @At("HEAD"), cancellable = true, require = 0)
     private void heatsink$onlyWithTheEffect(CallbackInfoReturnable<Float> health, CallbackInfo handler) {
         Holder<MobEffect> effect = EsaDissolution.effect();
         // Without the effect's holder the handler runs as written: the patch steps aside.

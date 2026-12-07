@@ -1,0 +1,78 @@
+package io.lakio.heatsink.tick;
+
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import org.junit.jupiter.api.Test;
+import org.objectweb.asm.ClassReader;
+import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.MethodNode;
+
+/**
+ * Each patch's shapes against the targeted mods' own jars: the shapes were written from them, and this
+ * holds them to it. The jars are not in the repository (other mods' code): it runs where a folder of them is
+ * named by HEATSINK_MODS_DIR (a modpack's mods folder; nested jars are read too), and is skipped elsewhere.
+ */
+class ShapesFitTargetModsTest {
+
+    private static ClassNode find(Path mods, String className) throws IOException {
+        String entry = className.replace('.', '/') + ".class";
+        try (Stream<Path> jars = Files.list(mods)) {
+            for (Path jar : jars.filter(path -> path.toString().endsWith(".jar")).toList()) {
+                try (InputStream in = Files.newInputStream(jar)) {
+                    ClassNode found = find(new ZipInputStream(in), entry);
+                    if (found != null) {
+                        return found;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static ClassNode find(ZipInputStream zip, String entry) throws IOException {
+        for (ZipEntry next = zip.getNextEntry(); next != null; next = zip.getNextEntry()) {
+            if (next.getName().equals(entry)) {
+                ClassNode node = new ClassNode();
+                new ClassReader(zip.readAllBytes()).accept(node, 0);
+                return node;
+            }
+            if (next.getName().startsWith("META-INF/jars/") && next.getName().endsWith(".jar")) {
+                ClassNode nested = find(new ZipInputStream(new ByteArrayInputStream(zip.readAllBytes())), entry);
+                if (nested != null) {
+                    return nested;
+                }
+            }
+        }
+        return null;
+    }
+
+    @Test
+    void eachPatchFitsTheTargetedModsJars() throws IOException {
+        String folder = System.getenv("HEATSINK_MODS_DIR");
+        assumeTrue(folder != null && Files.isDirectory(Path.of(folder)), "HEATSINK_MODS_DIR names no folder");
+        for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
+            ClassNode handlerClass = find(Path.of(folder), patch.foreignMixin());
+            assumeTrue(handlerClass != null, patch.foreignMixin() + " is not in " + folder);
+            List<String> found = new ArrayList<>();
+            for (Shape shape : patch.shapes()) {
+                for (MethodNode method : handlerClass.methods) {
+                    if (method.name.equals(shape.method()) && method.desc.equals(shape.descriptor())) {
+                        found.add(method.name + ": " + Shape.tokens(method));
+                    }
+                }
+            }
+            assertTrue(patch.fits(handlerClass), patch.mixin() + " does not fit; the methods read: " + found);
+        }
+    }
+}

@@ -26,7 +26,7 @@ Python 3 goes through **uv** (`uv run <script>`).
 
 | Level | Command | Runs in CI |
 |-------|---------|------------|
-| unit | `.\gradlew.bat test` in `mods\render` or `mods\tick` (JUnit 5): the logic that needs no game | yes, through the check |
+| unit | `.\gradlew.bat test` in `mods\render` or `mods\tick` (JUnit 5): the logic that needs no game. With `HEATSINK_MODS_DIR` naming a modpack's mods folder, Tick's `ShapesFitTargetModsTest` also holds its patches' shapes against the targeted mods' jars; skipped without it | yes, through the check (without the jars) |
 | integration | absent: no run loads the targeted mods yet (R-3). The end-to-end run stands in: each patch applied writes `patched <mod> <version>: ...` to the game's log, and one left out a warning (ADR-007), so a run proves which applied | no |
 | end-to-end | Wildcrest's play bench with the built jar in its `mods` folder (ADR-006): `python -I tools/bench/bench.py --bench play --machine A1 --state "<...>"` in the Wildcrest instance | no: it needs a window, a GPU and the modpack |
 
@@ -41,7 +41,7 @@ Every patch is one: it replaces code that runs each frame, each tick or for each
 - Each mod's mixin plugin (`HeatsinkRenderMixinPlugin`, `HeatsinkTickMixinPlugin`) applies a patch only where it fits (ADR-007): one `Patch` entry per mixin gives the targeted mod, method and call, checked in the bytecode before the mixin applies; it logs each patch applied or left out. A new mixin gets its `Patch` entry, and names the same target in its annotations: `PatchesMatchMixinsTest` fails otherwise.
 - Render patches other mods' own methods; Tick patches other mods' mixin handlers merged into Minecraft's classes, through MixinSquared (ADR-008): its `Patch` names the other mod's mixin class and handler, which its plugin reads, and its mixins take priority 1500 so the handlers are merged first.
 - A patch that needs another mod's value reads it by name (`ForeignField`, `ApoliPowers`), never through a compile dependency (ADR-007); when it cannot be read, the patch steps aside and the original code runs.
-- The mixins name their targets as strings (`@Mixin(targets = ...)`, `remap = false`, `@Pseudo`): no compile dependency on the targeted mods.
+- Render's mixins name their targets as strings (`@Mixin(targets = ...)`, `remap = false`, `@Pseudo`); Tick's target Minecraft's classes and reach the other mods' handlers through MixinSquared. Neither has a compile dependency on the targeted mods.
 - The two mods share no code: `Patch` and the plugin exist once in each, adapted to what each reads; a third copy of a piece is the time to factor it (rule of three).
 
 ## Departures from the global rules
