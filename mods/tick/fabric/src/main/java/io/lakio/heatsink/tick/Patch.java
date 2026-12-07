@@ -16,7 +16,7 @@ import org.objectweb.asm.tree.ClassNode;
  *     class of a handler, or the mod's own class
  * @param handler the patched method's name: a handler's, as the injector's {@code @TargetHandler} names it,
  *     or the mod's own method's
- * @param shapes the handler's start first, then the other methods the patch relies on
+ * @param shapes the patched method's start first, then the other methods the patch relies on
  * @param injector the name of the patch's own injector method, looked for in the merged class
  * @param what what the patch does, for the log
  */

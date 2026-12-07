@@ -2,9 +2,11 @@ package io.lakio.heatsink.tick;
 
 import it.unimi.dsi.fastutil.ints.AbstractIntSet;
 import it.unimi.dsi.fastutil.ints.IntIterator;
+import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
-import java.util.Arrays;
 import java.util.NoSuchElementException;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * apoli's set of every slot number, read only: the same numbers in the same order, iterated over an array
@@ -15,43 +17,67 @@ import java.util.NoSuchElementException;
  */
 public final class FrozenSlots extends AbstractIntSet {
 
+    private static final Logger LOG = LoggerFactory.getLogger("Heatsink: Tick");
+
     /** The last copy made: immutable, so one volatile read is enough for the threads that tick entities. */
     private static volatile FrozenSlots last;
 
     private final IntSet source;
     private final int[] values;
     private final Integer[] boxed;
-    private final int[] sorted;
 
-    private FrozenSlots(IntSet source) {
+    private FrozenSlots(IntSet source, int[] values) {
         this.source = source;
-        this.values = source.toIntArray();
+        this.values = values;
         this.boxed = new Integer[values.length];
         for (int index = 0; index < values.length; index++) {
             boxed[index] = values[index];
         }
-        this.sorted = values.clone();
-        Arrays.sort(sorted);
     }
 
-    /** A read-only copy of apoli's set, kept while the set is the same one with the same size. */
+    /**
+     * A read-only copy of apoli's set, kept while the set is the same one with the same size. The set itself
+     * when no faithful copy can be made: apoli fills it at its first read without a lock, and a copy taken
+     * by another thread meanwhile could miss numbers yet have the final size, and then be kept for good.
+     */
     public static IntSet of(IntSet live) {
         FrozenSlots frozen = last;
-        if (frozen == null || frozen.source != live || frozen.values.length != live.size()) {
-            frozen = new FrozenSlots(live);
-            last = frozen;
+        if (frozen != null && frozen.source == live && frozen.values.length == live.size()) {
+            return frozen;
         }
+        int[] values;
+        try {
+            values = live.toIntArray();
+        } catch (RuntimeException concurrent) {
+            LOG.warn("apoli's slot set changed while it was copied: walked as it is this time", concurrent);
+            return live;
+        }
+        if (!faithful(live, values)) {
+            LOG.warn("apoli's slot set changed while it was copied ({} numbers read, {} in the set): walked as it is this time",
+                    values.length, live.size());
+            return live;
+        }
+        frozen = new FrozenSlots(live, values);
+        last = frozen;
         return frozen;
+    }
+
+    /** Whether the copy holds each number of the set once, and nothing else. */
+    static boolean faithful(IntSet live, int[] values) {
+        if (values.length != live.size() || new IntOpenHashSet(values).size() != values.length) {
+            return false;
+        }
+        for (int value : values) {
+            if (!live.contains(value)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
     public int size() {
         return values.length;
-    }
-
-    @Override
-    public boolean contains(int key) {
-        return Arrays.binarySearch(sorted, key) >= 0;
     }
 
     @Override

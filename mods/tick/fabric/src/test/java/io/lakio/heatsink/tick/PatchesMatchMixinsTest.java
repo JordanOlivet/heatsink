@@ -128,7 +128,12 @@ class PatchesMatchMixinsTest {
             } else {
                 AnnotationNode declaration = annotation(annotations(mixin.visibleAnnotations, mixin.invisibleAnnotations), MIXIN);
                 assertEquals(List.of(patch.foreignMixin()), value(declaration, "targets"), patch.mixin());
-                assertEquals(List.of(patch.handler() + patch.handlerDescriptor()), value(injectorAnnotation(injector), "method"), patch.mixin());
+                AnnotationNode injection = injectorAnnotation(injector);
+                assertEquals(List.of(patch.handler() + patch.handlerDescriptor()), value(injection, "method"), patch.mixin());
+                // The call the injector targets is one the checked shape holds: "Lowner;nameDesc" as a call token's tail.
+                String target = (String) value((AnnotationNode) ((List<?>) value(injection, "at")).get(0), "target");
+                String call = target.substring(1).replaceFirst(";", ".");
+                assertTrue(patch.shapes().get(0).start().stream().anyMatch(token -> token.endsWith(" " + call)), patch.mixin() + ": " + call);
             }
         }
     }
