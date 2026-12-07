@@ -38,6 +38,8 @@ Every patch is one: it replaces code that runs each frame, each tick or for each
 
 - `mods/<mod>/fabric`: the mod. `src/main/resources/fabric.mod.json` and `<mod_id>.mixins.json` (package `io.lakio.heatsink.<mod>.mixin`, `required`, `defaultRequire: 1`); the values in `${...}` come from the mod's `gradle.properties` at `processResources`.
 - A patch is a mixin into the targeted mod's class, its logic in plain classes beside it that unit tests reach without the game. It names the targeted mod and the versions it was written and verified against (ADR-002).
+- Each mod's mixin plugin (`HeatsinkRenderMixinPlugin`) applies a patch only where it fits (ADR-007): one `Patch` entry per mixin gives the targeted mod, method and call, checked in the class's bytecode before the mixin applies; it logs each patch applied or left out. A new mixin gets its `Patch` entry, or the plugin leaves it out.
+- The mixins name their targets as strings (`@Mixin(targets = ...)`, `remap = false`, `@Pseudo`): no compile dependency on the targeted mods.
 - The two mods share no code: a third copy of a piece is the time to factor it (rule of three).
 
 ## Departures from the global rules

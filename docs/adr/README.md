@@ -14,3 +14,4 @@ One file per structuring decision, `NNN-title.md`. This index has one line per d
 | [004](004-the-check.md) | The check: ratchet, Error Prone, ruff, no layout formatter | 2026-12-07 | active |
 | [005](005-ci.md) | CI: thin callers of the shared Gradle workflow | 2026-12-07 | active |
 | [006](006-measured-in-wildcrest.md) | Every patch is measured in Wildcrest's play bench | 2026-12-07 | active |
+| [007](007-a-patch-applies-where-it-fits.md) | A patch applies where it fits, whatever the targeted mod's version | 2026-12-07 | active |
