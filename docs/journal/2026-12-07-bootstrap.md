@@ -26,4 +26,8 @@ Risks: the shared CI workflow expects the jars under `<mod>/*/build/libs`, hence
 ## Not verified
 
 - The jars in a game: they hold no patch yet, and adding them to Wildcrest changes its bench's template fingerprint. The first patch (R-1) runs them in Wildcrest's play bench.
-- CI: verified on the first push (below, if it ran).
+
+## CI
+
+- The first push ran `.github/workflows/ci.yml` (run 47881575206): both builds passed, and the check passed in Render's job (`check: 7 steps passed`).
+- The repository was created public on GitHub (`JordanOlivet/heatsink`) and set to merge by rebase only, the branch deleted after the merge.
