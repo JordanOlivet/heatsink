@@ -14,7 +14,7 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
 
 ## Tick 0.1.0
 
-- [ ] R-2 Server tick costs at Wildcrest's spawn (Wildcrest's R-5.6)
+- [~] R-2 Server tick costs at Wildcrest's spawn (Wildcrest's R-5.6)
   - [ ] R-2.1 What apoli's attribute and type tag streams and Extra Spell Attributes' `getHealthDissolution` compute each tick, and what can be skipped or kept safely
   - [ ] R-2.2 The apoli patch (Origins 1.13.0-pre.3)
   - [ ] R-2.3 The Extra Spell Attributes patch (1.6.0)
