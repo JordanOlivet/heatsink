@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Monorepo for **Heatsink**, performance mods for Minecraft 1.21.1 on Fabric, Java 21 (ADR-002): each takes off the game work that other mods repeat for nothing, found by profiling the Wildcrest modpack (`C:\Users\Lakio\curseforge\minecraft\Instances\Medieval MC [FABRIC] MMC3` on the author's machine; its roadmap R-5.5 and R-5.6). Two mods so far (ADR-001): `mods/render` (Heatsink: Render, `heatsink_render`, client only) and `mods/tick` (Heatsink: Tick, `heatsink_tick`). Each is a standalone Gradle build whose code lives in its `fabric` subproject; there is no root build. License: LGPL-3.0-only, public repository (ADR-003).
+Monorepo for **Heatsink**, performance mods for Minecraft 1.21.1 on Fabric, Java 21 (ADR-002): each takes off the game work that other mods repeat for nothing, found by profiling the Wildcrest modpack (the author's CurseForge instance; its roadmap R-5.5 and R-5.6). Two mods so far (ADR-001): `mods/render` (Heatsink: Render, `heatsink_render`, client only) and `mods/tick` (Heatsink: Tick, `heatsink_tick`). Each is a standalone Gradle build whose code lives in its `fabric` subproject; there is no root build. License: LGPL-3.0-only, public repository (ADR-003).
 
 Read first, in order: `docs/STATUS.md` (where the project stands), `docs/ROADMAP.md` (all the planned work, in order), `docs/adr/README.md` (the index of the ADRs, binding; open the ones the work touches), the plan of the subject in progress in `docs/plans/`.
 
@@ -27,7 +27,7 @@ Python 3 goes through **uv** (`uv run <script>`).
 | Level | Command | Runs in CI |
 |-------|---------|------------|
 | unit | `.\gradlew.bat test` in `mods\render` or `mods\tick` (JUnit 5): the logic that needs no game | yes, through the check |
-| integration | absent: no run loads the targeted mods yet (R-3). The end-to-end run stands in: every injection is required (`defaultRequire: 1`), so a patch that does not apply fails the game's start | no |
+| integration | absent: no run loads the targeted mods yet (R-3). The end-to-end run stands in: each patch applied writes `patched <mod> <version>: ...` to the game's log, and one left out a warning (ADR-007), so a run proves which applied | no |
 | end-to-end | Wildcrest's play bench with the built jar in its `mods` folder (ADR-006): `python -I tools/bench/bench.py --bench play --machine A1 --state "<...>"` in the Wildcrest instance | no: it needs a window, a GPU and the modpack |
 
 ## Hot paths
@@ -37,8 +37,8 @@ Every patch is one: it replaces code that runs each frame, each tick or for each
 ## Architecture
 
 - `mods/<mod>/fabric`: the mod. `src/main/resources/fabric.mod.json` and `<mod_id>.mixins.json` (package `io.lakio.heatsink.<mod>.mixin`, `required`, `defaultRequire: 1`); the values in `${...}` come from the mod's `gradle.properties` at `processResources`.
-- A patch is a mixin into the targeted mod's class, its logic in plain classes beside it that unit tests reach without the game. It names the targeted mod and the versions it was written and verified against (ADR-002).
-- Each mod's mixin plugin (`HeatsinkRenderMixinPlugin`) applies a patch only where it fits (ADR-007): one `Patch` entry per mixin gives the targeted mod, method and call, checked in the class's bytecode before the mixin applies; it logs each patch applied or left out. A new mixin gets its `Patch` entry, or the plugin leaves it out.
+- A patch is a mixin into the targeted mod's class, its logic in plain classes beside it that unit tests reach without the game. Its journal names the targeted mod's versions it was written and verified against; it applies to any version whose code still fits (ADR-007).
+- Render's mixin plugin (`HeatsinkRenderMixinPlugin`; Tick gets its own with its first patch) applies a patch only where it fits (ADR-007): one `Patch` entry per mixin gives the targeted mod, method and call, checked in the class's bytecode before the mixin applies; it logs each patch applied or left out. A new mixin gets its `Patch` entry, and names the same method with its descriptor in its injector: `PatchesMatchMixinsTest` fails otherwise.
 - The mixins name their targets as strings (`@Mixin(targets = ...)`, `remap = false`, `@Pseudo`): no compile dependency on the targeted mods.
 - The two mods share no code: a third copy of a piece is the time to factor it (rule of three).
 

@@ -1,5 +1,6 @@
 package io.lakio.heatsink.render;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -26,7 +27,8 @@ public final class HeatsinkRenderMixinPlugin implements IMixinConfigPlugin {
     private static final String FOR_NAME = "(Ljava/lang/String;)Ljava/lang/Class;";
 
     // Read from FancyMenu 3.8.1 and JourneyMap 6.0.0-beta.66, the versions Wildcrest ships (2026-12-07).
-    private static final Map<String, Patch> PATCHES = List.of(
+    // Package-private for PatchesMatchMixinsTest, which ties each entry to its mixin.
+    static final Map<String, Patch> PATCHES = List.of(
             new Patch("FancyMenuMcefCheckMixin", "fancymenu", "isMCEFLoaded", "()Z",
                     "java/lang/Class", "forName", FOR_NAME_WITH_LOADER,
                     "FancyMenu's check for MCEF, each client tick, answered from the kept lookup"),
@@ -61,7 +63,7 @@ public final class HeatsinkRenderMixinPlugin implements IMixinConfigPlugin {
         ClassNode target;
         try {
             target = MixinService.getService().getBytecodeProvider().getClassNode(targetClassName);
-        } catch (ClassNotFoundException | java.io.IOException error) {
+        } catch (ClassNotFoundException | IOException error) {
             LOG.warn("cannot read {} of {}: its patch is left out", targetClassName, patch.modId(), error);
             return false;
         }
