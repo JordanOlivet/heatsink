@@ -20,9 +20,10 @@ import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.MethodNode;
 
 /**
- * Each patch is written twice: its {@code Patch} entry, which the plugin checks in the other mod's mixin
- * class, and its mixin's {@code @TargetHandler}, which MixinSquared applies. They must name the same mixin
- * class and handler, or the check passes on a handler the mixin does not patch.
+ * Each patch is written twice: its {@code Patch} entry, which the plugin checks in the other mod's class,
+ * and its mixin, which Mixin applies: a {@code @TargetHandler} for another mod's handler, which MixinSquared
+ * reaches, or the mixin's target and its injector's method for the mod's own method. They must name the same
+ * class and method, or the check passes on a method the mixin does not patch.
  */
 class PatchesMatchMixinsTest {
 
@@ -67,14 +68,29 @@ class PatchesMatchMixinsTest {
         return null;
     }
 
-    /** The patch's injector method: the one annotated @TargetHandler. */
-    private static MethodNode injectorOf(ClassNode mixin) {
+    /** The patch's injector method, named as the patch names it. */
+    private static MethodNode injectorOf(ClassNode mixin, Patch patch) {
         for (MethodNode method : mixin.methods) {
-            if (annotation(annotations(method.visibleAnnotations, method.invisibleAnnotations), TARGET_HANDLER) != null) {
+            if (method.name.equals(patch.injector())) {
                 return method;
             }
         }
-        throw new AssertionError(mixin.name + " has no @TargetHandler");
+        throw new AssertionError(mixin.name + " has no method " + patch.injector());
+    }
+
+    private static AnnotationNode targetHandlerOf(MethodNode injector) {
+        return annotation(annotations(injector.visibleAnnotations, injector.invisibleAnnotations), TARGET_HANDLER);
+    }
+
+    /** The patches of another mod's handler: their injector carries a @TargetHandler. */
+    private static List<Patch> handlerPatches() throws IOException {
+        List<Patch> found = new ArrayList<>();
+        for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
+            if (targetHandlerOf(injectorOf(mixinClass(patch.mixin()), patch)) != null) {
+                found.add(patch);
+            }
+        }
+        return found;
     }
 
     private static Object value(AnnotationNode annotation, String name) {
@@ -100,25 +116,43 @@ class PatchesMatchMixinsTest {
     }
 
     @Test
-    void eachMixinTargetsTheHandlerItsPatchChecks() throws IOException {
+    void eachMixinTargetsTheMethodItsPatchChecks() throws IOException {
         for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
-            MethodNode injector = injectorOf(mixinClass(patch.mixin()));
-            AnnotationNode targetHandler = annotation(annotations(injector.visibleAnnotations, injector.invisibleAnnotations), TARGET_HANDLER);
+            ClassNode mixin = mixinClass(patch.mixin());
+            MethodNode injector = injectorOf(mixin, patch);
+            AnnotationNode targetHandler = targetHandlerOf(injector);
 
-            assertEquals(patch.foreignMixin(), value(targetHandler, "mixin"), patch.mixin());
-            assertEquals(patch.handler(), value(targetHandler, "name"), patch.mixin());
-            assertEquals(patch.injector(), injector.name, patch.mixin());
+            if (targetHandler != null) {
+                assertEquals(patch.foreignMixin(), value(targetHandler, "mixin"), patch.mixin());
+                assertEquals(patch.handler(), value(targetHandler, "name"), patch.mixin());
+            } else {
+                AnnotationNode declaration = annotation(annotations(mixin.visibleAnnotations, mixin.invisibleAnnotations), MIXIN);
+                assertEquals(List.of(patch.foreignMixin()), value(declaration, "targets"), patch.mixin());
+                assertEquals(List.of(patch.handler() + patch.handlerDescriptor()), value(injectorAnnotation(injector), "method"), patch.mixin());
+            }
         }
+    }
+
+    /** The injector's own annotation (@Inject, @ModifyExpressionValue...): the one that names a method. */
+    private static AnnotationNode injectorAnnotation(MethodNode injector) {
+        for (AnnotationNode annotation : annotations(injector.visibleAnnotations, injector.invisibleAnnotations)) {
+            for (int index = 0; index < annotation.values.size(); index += 2) {
+                if (annotation.values.get(index).equals("method")) {
+                    return annotation;
+                }
+            }
+        }
+        throw new AssertionError(injector.name + " has no injector annotation");
     }
 
     // MixinSquared places an injector in a handler when its method is this selector, and the handler is only
     // there once the other mod's mixin, at the default priority 1000, is merged.
     @Test
     void eachMixinRunsAfterThePatchedModsAndUsesTheHandlerSelector() throws IOException {
-        for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
+        for (Patch patch : handlerPatches()) {
             ClassNode mixin = mixinClass(patch.mixin());
             AnnotationNode declaration = annotation(annotations(mixin.visibleAnnotations, mixin.invisibleAnnotations), MIXIN);
-            MethodNode injector = injectorOf(mixin);
+            MethodNode injector = injectorOf(mixin, patch);
             AnnotationNode inject = annotation(annotations(injector.visibleAnnotations, injector.invisibleAnnotations), INJECT);
 
             assertTrue((Integer) value(declaration, "priority") > 1000, patch.mixin());
@@ -129,9 +163,9 @@ class PatchesMatchMixinsTest {
     // An injector at a handler's head takes the handler's parameters, then its callback info.
     @Test
     void eachInjectorTakesItsHandlersParameters() throws IOException {
-        for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
+        for (Patch patch : handlerPatches()) {
             Type handler = Type.getMethodType(patch.handlerDescriptor());
-            Type injector = Type.getMethodType(injectorOf(mixinClass(patch.mixin())).desc);
+            Type injector = Type.getMethodType(injectorOf(mixinClass(patch.mixin()), patch).desc);
 
             assertEquals(List.of(handler.getArgumentTypes()),
                     List.of(injector.getArgumentTypes()).subList(0, handler.getArgumentTypes().length), patch.mixin());

@@ -19,7 +19,7 @@ import org.spongepowered.asm.service.MixinService;
 
 /**
  * Applies each patch of Heatsink: Tick only where it fits (ADR-007): the targeted mod loaded, and its
- * mixin handler still of the shape the patch was written against. A patch that does not fit is left out
+ * mixin handler, or its own method, still of the shape the patch was written against. A patch that does not fit is left out
  * with a warning, and the game runs as it would without it; one that applies says so in the log.
  */
 public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
@@ -29,6 +29,8 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
     private static final String LIVING = "net/minecraft/class_1309";
     private static final String APOLI_MIXIN = "io/github/apace100/apoli/mixin/EntityAttributeInstanceMixin";
     private static final String ATTRIBUTE_POWER = "io/github/apace100/apoli/power/type/ModifyAttributePowerType";
+    private static final String INVENTORY_UTIL = "io/github/apace100/apoli/util/InventoryUtil";
+    private static final String INT_SET = "it/unimi/dsi/fastutil/ints/IntSet";
 
     // Read from Extra Spell Attributes 1.6.0 and apoli 2.12.0-pre.3 (inside Origins 1.13.0-pre.3), the
     // versions Wildcrest ships (2026-12-07), in the game's intermediary names, as in their jars. Each shape is
@@ -69,7 +71,30 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                                     "ALOAD 0", "INVOKEVIRTUAL " + APOLI_MIXIN + ".method_6198()Lnet/minecraft/class_6880;",
                                     "IF_ACMPNE"))),
                     "heatsink$noPowerForThisAttribute",
-                    "apoli's attribute powers, on each read of an attribute, skipped when none targets the attribute")
+                    "apoli's attribute powers, on each read of an attribute, skipped when none targets the attribute"),
+            // apoli's own method, not a handler: it starts by walking the set of every slot number through
+            // Iterator.next, and that set is filled once, at its first read, and only read after.
+            new Patch("ApoliInventorySlotsMixin", "apoli", "io.github.apace100.apoli.util.InventoryUtil",
+                    "forEachStack",
+                    List.of(new Shape("forEachStack", "(Lnet/minecraft/class_1297;Ljava/util/function/Consumer;)V", List.of(
+                                    "ALOAD 0", "INVOKESTATIC " + INVENTORY_UTIL + ".getSelectedHotBarSlot(Lnet/minecraft/class_1297;)Ljava/util/OptionalInt;",
+                                    "ASTORE 2", "INVOKESTATIC " + INVENTORY_UTIL + ".getAllSlots()L" + INT_SET + ";",
+                                    "INVOKEINTERFACE " + INT_SET + ".iterator()Lit/unimi/dsi/fastutil/ints/IntIterator;",
+                                    "ASTORE 3", "ALOAD 3", "INVOKEINTERFACE java/util/Iterator.hasNext()Z", "IFEQ", "ALOAD 3",
+                                    "INVOKEINTERFACE java/util/Iterator.next()Ljava/lang/Object;", "CHECKCAST java/lang/Integer",
+                                    "INVOKEVIRTUAL java/lang/Integer.intValue()I")),
+                            new Shape("getAllSlots", "()L" + INT_SET + ";", List.of(
+                                    "GETSTATIC " + INVENTORY_UTIL + ".ALL_SLOTS", "INVOKEINTERFACE " + INT_SET + ".isEmpty()Z", "IFEQ",
+                                    "INVOKESTATIC io/github/apace100/apoli/mixin/SlotRangesAccessor.getSlotRanges()Ljava/util/List;",
+                                    "INVOKEINTERFACE java/util/List.iterator()Ljava/util/Iterator;", "ASTORE 0", "ALOAD 0",
+                                    "INVOKEINTERFACE java/util/Iterator.hasNext()Z", "IFEQ", "ALOAD 0",
+                                    "INVOKEINTERFACE java/util/Iterator.next()Ljava/lang/Object;", "CHECKCAST net/minecraft/class_9348",
+                                    "ASTORE 1", "GETSTATIC " + INVENTORY_UTIL + ".ALL_SLOTS", "ALOAD 1",
+                                    "INVOKEINTERFACE net/minecraft/class_9348.method_58075()Lit/unimi/dsi/fastutil/ints/IntList;",
+                                    "INVOKEINTERFACE " + INT_SET + ".addAll(Lit/unimi/dsi/fastutil/ints/IntCollection;)Z", "POP", "GOTO",
+                                    "GETSTATIC " + INVENTORY_UTIL + ".ALL_SLOTS", "ARETURN"))),
+                    "heatsink$frozenSlots",
+                    "apoli's item stack links, on each living entity's tick, walk the slot numbers without boxing them")
     ).stream().collect(Collectors.toMap(Patch::mixin, Function.identity()));
 
     private String mixinPackage = "";
@@ -127,7 +152,8 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
     public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
         Patch patch = PATCHES.get(mixinClassName.substring(mixinPackage.length()));
         // The injector is not required (require = 0): when the other mod's handler was not merged (another mod
-        // cancelled its mixin), nothing calls it, and the game starts as it would without the patch.
+        // cancelled its mixin), or its method no longer has the call, nothing calls it, and the game starts as
+        // it would without the patch.
         if (handlerCallsInjector(targetClass, patch)) {
             LOG.info("patched {} {}: {}", patch.modId(), version(patch.modId()), patch.what());
         } else {
@@ -136,13 +162,14 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
         }
     }
 
-    /** Whether the merged handler (its name ends with $ and the handler's, as Mixin merges it: for instance
-     * handler$hga000$extraspellattributes$getHealthDissolution, modifyReturnValue$bgi000$apoli$modifyAttribute)
-     * calls the patch's injector. */
+    /** Whether the patched method calls the patch's injector: the mod's own method, or its merged handler,
+     * whose name ends with $ and the handler's, as Mixin merges it (for instance
+     * handler$hga000$extraspellattributes$getHealthDissolution, modifyReturnValue$bgi000$apoli$modifyAttribute). */
     static boolean handlerCallsInjector(ClassNode targetClass, Patch patch) {
         String mergedSuffix = "$" + patch.handler();
         for (MethodNode method : targetClass.methods) {
-            if (method.name.endsWith(mergedSuffix) && method.desc.equals(patch.handlerDescriptor())) {
+            boolean patched = method.name.equals(patch.handler()) || method.name.endsWith(mergedSuffix);
+            if (patched && method.desc.equals(patch.handlerDescriptor())) {
                 for (AbstractInsnNode instruction : method.instructions) {
                     if (instruction instanceof MethodInsnNode call && call.name.contains(patch.injector())) {
                         return true;
