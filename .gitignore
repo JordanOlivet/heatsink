@@ -38,3 +38,5 @@ __pycache__/
 
 # Machine-specific settings: paths outside the repository
 local.properties
+# A unit test run: the game's logger writes there
+mods/*/fabric/logs/

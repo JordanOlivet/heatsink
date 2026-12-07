@@ -38,9 +38,11 @@ Every patch is one: it replaces code that runs each frame, each tick or for each
 
 - `mods/<mod>/fabric`: the mod. `src/main/resources/fabric.mod.json` and `<mod_id>.mixins.json` (package `io.lakio.heatsink.<mod>.mixin`, `required`, `defaultRequire: 1`); the values in `${...}` come from the mod's `gradle.properties` at `processResources`.
 - A patch is a mixin into the targeted mod's class, its logic in plain classes beside it that unit tests reach without the game. Its journal names the targeted mod's versions it was written and verified against; it applies to any version whose code still fits (ADR-007).
-- Render's mixin plugin (`HeatsinkRenderMixinPlugin`; Tick gets its own with its first patch) applies a patch only where it fits (ADR-007): one `Patch` entry per mixin gives the targeted mod, method and call, checked in the class's bytecode before the mixin applies; it logs each patch applied or left out. A new mixin gets its `Patch` entry, and names the same method with its descriptor in its injector: `PatchesMatchMixinsTest` fails otherwise.
+- Each mod's mixin plugin (`HeatsinkRenderMixinPlugin`, `HeatsinkTickMixinPlugin`) applies a patch only where it fits (ADR-007): one `Patch` entry per mixin gives the targeted mod, method and call, checked in the bytecode before the mixin applies; it logs each patch applied or left out. A new mixin gets its `Patch` entry, and names the same target in its annotations: `PatchesMatchMixinsTest` fails otherwise.
+- Render patches other mods' own methods; Tick patches other mods' mixin handlers merged into Minecraft's classes, through MixinSquared (ADR-008): its `Patch` names the other mod's mixin class and handler, which its plugin reads, and its mixins take priority 1500 so the handlers are merged first.
+- A patch that needs another mod's value reads it by name (`ForeignField`, `ApoliPowers`), never through a compile dependency (ADR-007); when it cannot be read, the patch steps aside and the original code runs.
 - The mixins name their targets as strings (`@Mixin(targets = ...)`, `remap = false`, `@Pseudo`): no compile dependency on the targeted mods.
-- The two mods share no code: a third copy of a piece is the time to factor it (rule of three).
+- The two mods share no code: `Patch` and the plugin exist once in each, adapted to what each reads; a third copy of a piece is the time to factor it (rule of three).
 
 ## Departures from the global rules
 
