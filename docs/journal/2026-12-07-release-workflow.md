@@ -26,6 +26,10 @@ A review by an agent without this session's context found no bug in the workflow
 
 - GitHub refused both workflow files on the branch's push ("a workflow file issue"): their first line, `name: Heatsink: Render Release`, held a colon followed by a space, which YAML reads as a mapping. Quoted; both files, and `ci.yml`, parse with PyYAML.
 
+## Released
+
+- `render/v0.1.0` and `tick/v0.1.0` pushed on `main` at `acf9a73`, after its CI passed. Both release runs succeeded: the jar built at 0.1.0, `Successfully published the assets to CurseForge, Modrinth` in each publish job, and the GitHub Releases `Heatsink: Render 0.1.0` and `Heatsink: Tick 0.1.0`, not pre-releases, each with its jar (`heatsink_render-1.21.1-0.1.0.jar`, `heatsink_tick-1.21.1-0.1.0.jar`).
+
 ## Not verified
 
-- The workflows run: they run on the tags, after this pull request is merged.
+- The versions as the stores show them: Modrinth's public API answers 404 for both projects until their first review, and CurseForge reviews a project's first file.
