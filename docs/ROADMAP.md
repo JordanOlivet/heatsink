@@ -4,6 +4,10 @@ All of Heatsink's planned work, in order: one section per coming version of each
 
 States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (with the reason).
 
+## Tick 0.2.0
+
+- [~] R-5 apoli's item stack holder update on each living entity's tick, about 3.6 % of Wildcrest's server thread at its spawn
+
 ## Not scheduled
 
 - [ ] R-3 An integration level: a dev run that loads the targeted mods and fails when a patch does not apply
