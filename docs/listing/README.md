@@ -6,14 +6,14 @@ The texts and pictures of the Modrinth and CurseForge pages, kept here so both s
 docs/listing/
   render/description.md      the page's body, Markdown
   render/summary.txt         the short description (256 characters at most on Modrinth)
-  tick/...                   the same for Heatsink: Tick, before its first release
+  tick/...                   the same for Heatsink: Tick
 docs/art/icons/              the icons: <mod_id>-512.png for the stores, drawn by make_icons.py
 ```
 
 ## Rules
 
 - A listing states only what the released version does. What is planned goes under "Not there yet", never in the feature list; a fix that ships moves out of it with the release.
-- A mod with no release yet (Heatsink: Tick) has a page all the same, because the stores ask for one when the project is created. It says what the mod is for, the project stays unlisted, and the text is brought to this rule at its first release.
+- A mod with no release yet has a page all the same, because the stores ask for one when the project is created. It says what the mod is for, the project stays unlisted, and the text is brought to this rule at its first release.
 - A figure quotes a measure recorded in a journal of `docs/journal/`, with its conditions; a claim names what shows it.
 - The texts speak of the targeted mods' behavior only, as a player sees it or a profile shows it: never of their code's names, nor of how it was read.
 - "Compatibility" lists only the versions a release was run with.

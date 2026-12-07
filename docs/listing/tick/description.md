@@ -4,14 +4,14 @@ Fabric · Minecraft 1.21.1 · server, and single player
 
 ## What it does
 
-- **Extra Spell Attributes**: on every read of a creature's health, it checks a "dissolution" attribute before it checks whether the creature has the dissolution effect, which it almost never has. Reading that attribute costs, all the more with Origins installed. Heatsink checks the effect first: the health is the same, without the attribute's cost.
+- **Extra Spell Attributes**: its dissolution check runs on every read of a creature's health and, with Origins installed, goes through the creature's powers each time. Heatsink: Tick lets it run only for creatures under the dissolution effect, the only ones it can change: the health is the same.
 - **Origins (apoli)**: on every read of any attribute of any creature, apoli looks through the creature's attribute powers. When none of them changes that attribute, Heatsink gives the value straight away; otherwise apoli works as usual.
 
-The targeted mods give the same values as before, only faster.
+The targeted mods give the same values as before. A creature with a power that does change an attribute costs a little more than before for that attribute; every other one, less.
 
 ## Measured
 
-In the modpack where they were found, at a spawn with about 185 creatures around: Extra Spell Attributes' health check took 5.4 % of the server thread, 1.0 % with Heatsink: Tick; apoli's attribute check 5.3 %, 1.1 % with it. The server's tick there fell from 23.7 ms to 20.5 and 21.7 ms in two games (8 to 13 %). Places with fewer creatures gain less. Expect the gain to depend on your pack.
+In the modpack where they were found, in single player with Heatsink: Render installed in both cases, at a spawn with about 185 entities around: Extra Spell Attributes' health check took 5.4 % of the server thread, 1.0 % with Heatsink: Tick; apoli's attribute check 5.3 %, 1.1 % with it. The server's tick there fell from 23.7 ms to 20.5 ms in one game, and to 21.4 and 21.7 ms in two rounds of a second one (its third round had a 42 ms spike): 8 to 13 %. Places with fewer entities showed no measurable gain. Expect the gain to depend on your pack.
 
 ## Safe by design
 
@@ -21,7 +21,7 @@ In the modpack where they were found, at a spawn with about 185 creatures around
 
 ## Compatibility
 
-Tested with Extra Spell Attributes 1.6.0 and Origins 1.13.0-pre.3 (apoli 2.12.0-pre.3), on Fabric Loader 0.20.1, in single player.
+Tested with Extra Spell Attributes 1.6.0 and Origins 1.13.0-pre.3 (apoli 2.12.0-pre.3), on Fabric Loader 0.20.1, in single player: in the modpack, and in a game with only those mods and their requirements.
 
 ## Packs
 
