@@ -1,0 +1,1 @@
+Takes off the render thread work that other mods repeat for nothing: FancyMenu's and JourneyMap's checks for mods that are not installed. Each fix applies only where the targeted code still fits. Client only.
