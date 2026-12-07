@@ -1,11 +1,12 @@
 package io.lakio.heatsink.tick.mixin;
 
-import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import io.lakio.heatsink.tick.FrozenSlots;
 import it.unimi.dsi.fastutil.ints.IntSet;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Redirect;
 
 /**
  * apoli links each item stack of a living entity to it on every tick: {@code InventoryUtil.forEachStack}
@@ -17,11 +18,17 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(targets = "io.github.apace100.apoli.util.InventoryUtil", remap = false)
 abstract class ApoliInventorySlotsMixin {
 
-    // Not required (ADR-008): the plugin checks in postApply that it landed in the method, and says so.
-    @ModifyExpressionValue(method = "forEachStack(Lnet/minecraft/class_1297;Ljava/util/function/Consumer;)V",
+    @Shadow
+    public static IntSet getAllSlots() {
+        throw new AssertionError("apoli's InventoryUtil.getAllSlots, merged in its place");
+    }
+
+    // Not required (ADR-010): the plugin checks in postApply that it landed in the method, and says so. A
+    // Mixin @Redirect, not MixinExtras' @ModifyExpressionValue, which lands only after postApply.
+    @Redirect(method = "forEachStack(Lnet/minecraft/class_1297;Ljava/util/function/Consumer;)V",
             at = @At(value = "INVOKE", target = "Lio/github/apace100/apoli/util/InventoryUtil;getAllSlots()Lit/unimi/dsi/fastutil/ints/IntSet;"),
             require = 0)
-    private static IntSet heatsink$frozenSlots(IntSet slots) {
-        return FrozenSlots.of(slots);
+    private static IntSet heatsink$frozenSlots() {
+        return FrozenSlots.of(getAllSlots());
     }
 }

@@ -131,7 +131,9 @@ class PatchesMatchMixinsTest {
                 AnnotationNode injection = injectorAnnotation(injector);
                 assertEquals(List.of(patch.handler() + patch.handlerDescriptor()), value(injection, "method"), patch.mixin());
                 // The call the injector targets is one the checked shape holds: "Lowner;nameDesc" as a call token's tail.
-                String target = (String) value((AnnotationNode) ((List<?>) value(injection, "at")).get(0), "target");
+                // One @At for @Redirect, a list of them for the injectors that take several.
+                Object at = value(injection, "at");
+                String target = (String) value((AnnotationNode) (at instanceof List<?> list ? list.get(0) : at), "target");
                 String call = target.substring(1).replaceFirst(";", ".");
                 assertTrue(patch.shapes().get(0).start().stream().anyMatch(token -> token.endsWith(" " + call)), patch.mixin() + ": " + call);
             }
@@ -162,6 +164,18 @@ class PatchesMatchMixinsTest {
 
             assertTrue((Integer) value(declaration, "priority") > 1000, patch.mixin());
             assertEquals(List.of("@MixinSquared:Handler"), value(inject, "method"), patch.mixin());
+        }
+    }
+
+    // The plugin checks in postApply that each injector landed (ADR-008, ADR-010): Mixin's own injectors are in
+    // the class by then, MixinExtras' (@ModifyExpressionValue, @WrapOperation...) only after, so the check would
+    // always say the patch did not apply.
+    @Test
+    void eachInjectorIsOneOfMixinsOwn() throws IOException {
+        for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
+            String injection = injectorAnnotation(injectorOf(mixinClass(patch.mixin()), patch)).desc;
+
+            assertTrue(injection.startsWith("Lorg/spongepowered/asm/mixin/injection/"), patch.mixin() + ": " + injection);
         }
     }
 
