@@ -1,0 +1,22 @@
+name: CI
+
+# ADR-005: thin callers of the shared reusable workflow, one job per mod. The check
+# (tools/check.py) runs once, after the Render build: it tests both mods.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  render:
+    uses: JordanOlivet/ci-workflows/.github/workflows/build-gradle-mod.yml@main
+    with:
+      working-directory: mods/render
+      artifact-name: heatsink_render-jars
+      checks: uv run tools/check.py
+
+  tick:
+    uses: JordanOlivet/ci-workflows/.github/workflows/build-gradle-mod.yml@main
+    with:
+      working-directory: mods/tick
+      artifact-name: heatsink_tick-jars

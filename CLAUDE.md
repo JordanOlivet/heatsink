@@ -1,0 +1,51 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## What this is
+
+Monorepo for **Heatsink**, performance mods for Minecraft 1.21.1 on Fabric, Java 21 (ADR-002): each takes off the game work that other mods repeat for nothing, found by profiling the Wildcrest modpack (`C:\Users\Lakio\curseforge\minecraft\Instances\Medieval MC [FABRIC] MMC3` on the author's machine; its roadmap R-5.5 and R-5.6). Two mods so far (ADR-001): `mods/render` (Heatsink: Render, `heatsink_render`, client only) and `mods/tick` (Heatsink: Tick, `heatsink_tick`). Each is a standalone Gradle build whose code lives in its `fabric` subproject; there is no root build. License: LGPL-3.0-only, public repository (ADR-003).
+
+Read first, in order: `docs/STATUS.md` (where the project stands), `docs/ROADMAP.md` (all the planned work, in order), `docs/adr/README.md` (the index of the ADRs, binding; open the ones the work touches), the plan of the subject in progress in `docs/plans/`.
+
+## Commands
+
+```powershell
+uv run tools/check.py                    # from the repository root, the check: file sizes, ADR numbers, white space, roadmap, Python analysis, both mods' Java analysis and unit tests (before each commit; CI runs it)
+uv run tools/check.py --fix-whitespace   # repair what the white space step reports
+uv run tools/check.py --update-baseline  # after a file listed in ratchet-baseline.txt shrank
+cd mods\render
+.\gradlew.bat build --no-daemon          # the jar: fabric\build\libs\heatsink_render-1.21.1-<version>.jar
+.\gradlew.bat test --no-daemon           # unit tests only
+.\gradlew.bat fabric:runClient           # dev client (run dir: fabric\runs\client)
+```
+
+Python 3 goes through **uv** (`uv run <script>`).
+
+## Test levels
+
+| Level | Command | Runs in CI |
+|-------|---------|------------|
+| unit | `.\gradlew.bat test` in `mods\render` or `mods\tick` (JUnit 5): the logic that needs no game | yes, through the check |
+| integration | absent: no run loads the targeted mods yet (R-3). The end-to-end run stands in: every injection is required (`defaultRequire: 1`), so a patch that does not apply fails the game's start | no |
+| end-to-end | Wildcrest's play bench with the built jar in its `mods` folder (ADR-006): `python -I tools/bench/bench.py --bench play --machine A1 --state "<...>"` in the Wildcrest instance | no: it needs a window, a GPU and the modpack |
+
+## Hot paths
+
+Every patch is one: it replaces code that runs each frame, each tick or for each entity. The protocol is Wildcrest's play bench (ADR-006, its `docs/perf.md`): one game of a warm-up and three measured rounds in three scenes, the GPU in P0 (`GPU in P0` column `9/9`), before and after the patch's jar, back to back on the same machine; and the same bench with `--profile`, read with `tools/bench/profile.py`, for the patched code's share of its thread.
+
+## Architecture
+
+- `mods/<mod>/fabric`: the mod. `src/main/resources/fabric.mod.json` and `<mod_id>.mixins.json` (package `io.lakio.heatsink.<mod>.mixin`, `required`, `defaultRequire: 1`); the values in `${...}` come from the mod's `gradle.properties` at `processResources`.
+- A patch is a mixin into the targeted mod's class, its logic in plain classes beside it that unit tests reach without the game. It names the targeted mod and the versions it was written and verified against (ADR-002).
+- The two mods share no code: a third copy of a piece is the time to factor it (rule of three).
+
+## Departures from the global rules
+
+- Static analysis of the Java code is Error Prone with seven rules as errors and its warnings off (ADR-004), as on Farfield and Krios.
+- The bootstrap commits went straight to `main` (the user, 2026-12-07); every change after them goes through a branch and a pull request.
+
+## Gotchas
+
+- Loom fails `remapSourcesJar` on a project with no Java source: the builds make no sources jar.
+- The shared CI workflow reads the jars from `<mod>/*/build/libs`: a mod's code stays in a subproject (`fabric`).

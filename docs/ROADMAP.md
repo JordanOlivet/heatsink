@@ -1,0 +1,31 @@
+# Roadmap
+
+All of Heatsink's planned work, in order: one section per coming version of each mod, then "Not scheduled", "Dropped" and "Released". One file and one ID sequence for both mods; each version's title names its mod. The reasons are in `docs/journal/`, the decisions in `docs/adr/`.
+
+States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (with the reason).
+
+## Render 0.1.0
+
+- [ ] R-1 Lookups of absent classes on the render thread, about 6 % of it at Wildcrest's spawn (Wildcrest's R-5.5)
+  - [ ] R-1.1 FancyMenu 3.8.1: `MCEFUtil.isMCEFLoaded`, each client tick
+  - [ ] R-1.2 JourneyMap 6.0.0-beta.66: the radar's Pokémon check, for each entity drawn
+  - [ ] R-1.3 Measured in Wildcrest's play bench, before and after (ADR-006)
+  - [ ] R-1.4 The release: the jar on GitHub
+
+## Tick 0.1.0
+
+- [ ] R-2 Server tick costs at Wildcrest's spawn (Wildcrest's R-5.6)
+  - [ ] R-2.1 What apoli's attribute and type tag streams and Extra Spell Attributes' `getHealthDissolution` compute each tick, and what can be skipped or kept safely
+  - [ ] R-2.2 The apoli patch (Origins 1.13.0-pre.3)
+  - [ ] R-2.3 The Extra Spell Attributes patch (1.6.0)
+  - [ ] R-2.4 Measured in Wildcrest's play bench, before and after (ADR-006)
+  - [ ] R-2.5 The release: the jar on GitHub
+
+## Not scheduled
+
+- [ ] R-3 An integration level: a dev run that loads the targeted mods and fails when a patch does not apply
+- [ ] R-4 The stores: Modrinth and CurseForge projects, and a release workflow
+
+## Dropped
+
+## Released
