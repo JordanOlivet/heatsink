@@ -4,7 +4,7 @@ All of Heatsink's planned work, in order: one section per coming version of each
 
 States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (with the reason).
 
-## Tick 0.2.0
+## Tick 0.1.1
 
 - [~] R-5 apoli's item stack holder update on each living entity's tick, about 3.6 % of Wildcrest's server thread at its spawn
   - [x] R-5.1 What `InventoryUtil.forEachStack` repeats for nothing (apoli 2.12.0-pre.3): the slot numbers' boxing
