@@ -12,7 +12,7 @@ The targeted mods give the same values as before. A creature with a power that d
 
 ## Measured
 
-In the modpack where they were found, in single player with Heatsink: Render installed in both cases, at a spawn with about 185 entities around: Extra Spell Attributes' health check took 5.4 % of the server thread, 1.0 % with Heatsink: Tick; apoli's attribute check 5.3 %, 1.1 % with it. The server's tick there fell from 23.7 ms to 20.5 ms in one game, and to 21.4 and 21.7 ms in two rounds of a second one (its third round had a 42 ms spike): 8 to 13 %. Places with fewer entities showed no measurable gain. apoli's slot walk took 3.0 % of the server thread over the whole test, 2.1 % with Heatsink: Tick 0.2.0. Expect the gain to depend on your pack.
+In the modpack where they were found, in single player with Heatsink: Render installed in both cases, at a spawn with about 185 entities around: Extra Spell Attributes' health check took 5.4 % of the server thread, 1.0 % with Heatsink: Tick; apoli's attribute check 5.3 %, 1.1 % with it. The server's tick there fell from 23.7 ms to 20.5 ms in one game, and to 21.4 and 21.7 ms in two rounds of a second one (its third round had a 42 ms spike): 8 to 13 %. Places with fewer entities showed no measurable gain. apoli's slot walk took 3.0 % of the server thread over the whole test, 2.1 % with Heatsink: Tick 0.1.1. Expect the gain to depend on your pack.
 
 ## Safe by design
 
