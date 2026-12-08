@@ -56,3 +56,9 @@ Found after the review, in game: the first version injected with MixinExtras' `@
 ## Version
 
 Released as Tick 0.1.1, not 0.2.0 as ADR-009 asks of a patch added: the user's call on 2026-12-08, the patch being too small for a minor version (about 1 % of the server thread at Wildcrest's spawn, within the tick's noise). An exception to ADR-009, not a new rule: the next patch added is a minor version again, unless an ADR says otherwise.
+
+## Released
+
+On 2026-12-08, the tag `tick/v0.1.1` on `0ed2ac2`: the release run's four jobs succeeded (prepare, build, publish, GitHub release), its publish job logged `Successfully published the assets to CurseForge, Modrinth`, and the GitHub release holds `heatsink_tick-1.21.1-0.1.1.jar`, not a pre-release. Its generated changelog lists the patch and the two fixes made to it before it was ever released.
+
+Not verified: the version's pages on the stores, and the 0.1.1 jar in a game (the jar verified in Wildcrest was built from the same code, at version 0.1.0).

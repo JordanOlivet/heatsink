@@ -4,14 +4,6 @@ All of Heatsink's planned work, in order: one section per coming version of each
 
 States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (with the reason).
 
-## Tick 0.1.1
-
-- [~] R-5 apoli's item stack holder update on each living entity's tick, about 3.6 % of Wildcrest's server thread at its spawn
-  - [x] R-5.1 What `InventoryUtil.forEachStack` repeats for nothing (apoli 2.12.0-pre.3): the slot numbers' boxing
-  - [x] R-5.2 The patch: a read-only copy of the slot set, boxed once
-  - [x] R-5.3 Measured in Wildcrest's play bench, before and after (ADR-006)
-  - [ ] R-5.4 The release: GitHub, Modrinth and CurseForge (ADR-009), as Tick 0.1.1
-
 ## Not scheduled
 
 - [ ] R-3 An integration level: a dev run that loads the targeted mods and fails when a patch does not apply
@@ -25,6 +17,14 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
 - [-] R-6 apoli's owner writes on each attribute read and each `getType` (`ThreadLocal.set`, about 1.2 % of Wildcrest's server thread at its spawn each): setting only when the value differs would trade the `set` for a `get`, which costs about half of it in the same profile, for a gain no one could state without a measure (the user, 2026-12-08; `docs/journal/2026-12-07-r5-apoli-slots.md`)
 
 ## Released
+
+### Tick 0.1.1 — 2026-12-08 (`tick/v0.1.1`)
+
+- [x] R-5 apoli's item stack holder update on each living entity's tick, about 3.6 % of Wildcrest's server thread at its spawn
+  - [x] R-5.1 What `InventoryUtil.forEachStack` repeats for nothing (apoli 2.12.0-pre.3): the slot numbers' boxing
+  - [x] R-5.2 The patch: a read-only copy of the slot set, boxed once
+  - [x] R-5.3 Measured in Wildcrest's play bench, before and after (ADR-006)
+  - [x] R-5.4 The release: GitHub, Modrinth and CurseForge (ADR-009), as Tick 0.1.1
 
 ### Render 0.1.0 — 2026-12-07 (`render/v0.1.0`)
 
