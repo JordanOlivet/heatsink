@@ -52,3 +52,7 @@ Found after the review, in game: the first version injected with MixinExtras' `@
 
 - The profile of the final `@Redirect` version: the measured profile is the `@ModifyExpressionValue` version's, which ran the same copy.
 - A dedicated server.
+
+## Version
+
+Released as Tick 0.1.1, not 0.2.0 as ADR-009 asks of a patch added: the user's call on 2026-12-08, the patch being too small for a minor version (about 1 % of the server thread at Wildcrest's spawn, within the tick's noise). An exception to ADR-009, not a new rule: the next patch added is a minor version again, unless an ADR says otherwise.

@@ -10,6 +10,7 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
   - [x] R-5.1 What `InventoryUtil.forEachStack` repeats for nothing (apoli 2.12.0-pre.3): the slot numbers' boxing
   - [x] R-5.2 The patch: a read-only copy of the slot set, boxed once
   - [x] R-5.3 Measured in Wildcrest's play bench, before and after (ADR-006)
+  - [ ] R-5.4 The release: GitHub, Modrinth and CurseForge (ADR-009), as Tick 0.1.1
 
 ## Not scheduled
 
