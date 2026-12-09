@@ -71,7 +71,26 @@ A question and answer session with the user, before any work: should Heatsink gr
 ## Open
 
 - What the user's server is (CPU, system): needed only when the dedicated server's bench moves there.
-- The ADRs of these decisions are not written yet: R-7.
+- How a version of a new mod reaches Wildcrest before the stores (ADR-016): settled with the first such mod's release workflow.
+- The ADR on the bench cut by resource and its move, which supersedes ADR-006: written with the move (R-9).
+
+## The ADRs (R-7)
+
+Six decisions, ADR-011 to ADR-016: the scope and the depth (011, which also amends what keeps a patch in ADR-006), parity (012), threads (013), living with the performance mods (014, which extends ADR-007 to the game's classes), one mod per subsystem (015, amending ADR-001), publication (016, amending ADR-009 for those mods). `CLAUDE.md` gets a section on the game's own code, and `STATUS.md` a line.
+
+A review by an agent without this session's context found no broken reference and no private detail, and these, all corrected: ADR-014 said that ours steps aside against C2ME and ScalableLux, which emptied ADR-011's blank page for the generation and the lighting in Wildcrest, and froze jar versions and an unverified effect in a decision; ADR-011's header named too little of what it changes in ADR-006 and did not say whether its lines bind Render and Tick; "released" in ADR-012 could be read three ways; `CLAUDE.md` gave only the stepping aside; ADR-013 said the game works on two threads, when it already has worker threads; "the user" read as the player for a public reader; statements on other projects given as facts (MCMT, Lithium, "years of debt"); ADR-015's file name. Left as it is: "covers it well" stays the author's judgment, said so in ADR-011.
+
+What the ADRs say beyond the session's words, each Claude's reading, for the user to correct:
+
+- ADR-012 reads "a rewrite ships with both" as a replaced algorithm or a rewritten subsystem, as the question put to the user did, and "ships" as a tagged version, to Wildcrest alone or to the stores; a jar built for a bench or a test game is not one.
+- ADR-011 applies the line of a narrow patch (1 % of its thread, no regression) to Render and Tick too, the user's answer saying "as today"; it leaves a subject on the memory or the start to state its own line, the 5 % of a thread not fitting them.
+- ADR-014: where a performance mod has no mechanism to turn one of its patches off (C2ME and ScalableLux, below), ours steps aside until the subject that needs theirs to give way decides how, in its plan. In Wildcrest, which holds both, a rewrite of the generation or of the lighting meets that question first.
+- ADR-013 leaves aside the work the game already does on worker threads (chunk generation, lighting, chunk meshes): the rule is about what leaves the two main threads.
+- ADR-016 and the ADRs say "the author" where this journal says "the user".
+
+Options put to the user and not chosen, which the ADRs list as rejected and the "Ruled out" section above lacks: for parity, departures a player cannot see on by default, no departure at all, the comparison in game alone, the unit level alone; for threads, no thread at all; for the performance mods, always stepping aside.
+
+Checked for ADR-014, in the jars of Wildcrest's `mods` folder: Lithium 0.15.3 and Sodium 0.6.13 each hold the string of their options key (`lithium:options`, `sodium:options`), the way another mod turns one of their patches off; no such key was found in C2ME 0.3.0+alpha.0.362 (its 28 nested jars read too) nor in ScalableLux 0.1.0.1. Not verified: that a key set in a mod's `fabric.mod.json` does turn a Lithium patch off in a game; the first patch that needs it checks it.
 
 ## Roadmap
 
