@@ -71,4 +71,8 @@ A question and answer session with the user, before any work: should Heatsink gr
 ## Open
 
 - What the user's server is (CPU, system): needed only when the dedicated server's bench moves there.
-- The ADRs of these decisions, and the roadmap's lines, are not written yet.
+- The ADRs of these decisions are not written yet: R-7.
+
+## Roadmap
+
+Proposed by Claude and accepted by the user the same day, in this order, at the head of "Not scheduled" since none belongs to a version of Render or Tick: R-7 (the ADRs), R-8 (the map), R-9 (the bench's move), R-10 (the benches by resource), R-3 (the integration level, extended to the comparison of parity in game), R-11 (the parallel tick's track). No subject per subsystem yet: R-8.3 proposes them from the map.

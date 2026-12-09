@@ -6,7 +6,18 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
 
 ## Not scheduled
 
-- [ ] R-3 An integration level: a dev run that loads the targeted mods and fails when a patch does not apply
+- [ ] R-7 The decisions of the vision for optimizing the game itself, as ADRs: parity, threads, living with the performance mods, one mod per rewritten subsystem, publication (`docs/journal/2026-12-09-vanilla-optimization-vision.md`)
+- [ ] R-8 A map of the game's own costs in Wildcrest
+  - [ ] R-8.1 The play, chunks and world benches profiled on A1
+  - [ ] R-8.2 The profile tool ranks by subsystem of the game, not only by mod
+  - [ ] R-8.3 The map: each subsystem's share of each thread, who covers it already, the lever; the subjects it opens
+- [ ] R-9 The bench moves into Heatsink, the instance as a parameter, and Wildcrest calls it; an ADR supersedes ADR-006
+- [ ] R-10 The benches by resource
+  - [ ] R-10.1 Memory: allocation rate and garbage collection pauses
+  - [ ] R-10.2 Real use: a 2560 x 1440 run, made again at each milestone
+  - [ ] R-10.3 The dedicated server, with simulated players
+- [ ] R-3 An integration level: a dev run that loads the targeted mods and fails when a patch does not apply, and the comparison of parity in game (the same seed and ticks, with and without a mod, give the same world state)
+- [ ] R-11 The parallel tick, a research track: an experimental mod, its plan and its stop criterion
 - [x] R-4 The stores: Modrinth and CurseForge projects, and a release workflow
   - [x] R-4.1 The store texts and the icons (`docs/listing/`, `docs/art/icons/`)
   - [x] R-4.2 The projects on Modrinth and CurseForge, their settings and texts entered (the user, 2026-12-07; ids in `docs/listing/README.md`)
