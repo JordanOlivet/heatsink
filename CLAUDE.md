@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Monorepo for **Heatsink**, performance mods for Minecraft 1.21.1 on Fabric, Java 21 (ADR-002): each takes off the game work that other mods repeat for nothing, found by profiling the Wildcrest modpack (the author's CurseForge instance; its roadmap R-5.5 and R-5.6). Two mods so far (ADR-001): `mods/render` (Heatsink: Render, `heatsink_render`, client only) and `mods/tick` (Heatsink: Tick, `heatsink_tick`). Each is a standalone Gradle build whose code lives in its `fabric` subproject; there is no root build. License: LGPL-3.0-only, public repository (ADR-003).
+Monorepo for **Heatsink**, performance mods for Minecraft 1.21.1 on Fabric, Java 21 (ADR-002): each takes off the game work that other mods repeat for nothing, found by profiling the Wildcrest modpack (the author's CurseForge instance; its roadmap R-5.5 and R-5.6). Mods that optimize the game's own code are to join them (ADR-011, "The game's own code" below). Two mods so far (ADR-001): `mods/render` (Heatsink: Render, `heatsink_render`, client only) and `mods/tick` (Heatsink: Tick, `heatsink_tick`). Each is a standalone Gradle build whose code lives in its `fabric` subproject; there is no root build. License: LGPL-3.0-only, public repository (ADR-003).
 
 Read first, in order: `docs/STATUS.md` (where the project stands), `docs/ROADMAP.md` (all the planned work, in order), `docs/adr/README.md` (the index of the ADRs, binding; open the ones the work touches), the plan of the subject in progress in `docs/plans/`.
 
@@ -34,7 +34,7 @@ Python 3 goes through **uv** (`uv run <script>`).
 
 ## Hot paths
 
-Every patch is one: it replaces code that runs each frame, each tick or for each entity. The protocol is Wildcrest's play bench (ADR-006, its `docs/perf.md`): one game of a warm-up and three measured rounds in three scenes, the GPU in P0 (`GPU in P0` column `9/9`), before and after the patch's jar, back to back on the same machine; and the same bench with `--profile`, read with `tools/bench/profile.py`, for the patched code's share of its thread.
+Every patch is one: it replaces code that runs each frame, each tick or for each entity. The protocol is Wildcrest's play bench (ADR-006, its `docs/perf.md`): one game of a warm-up and three measured rounds in three scenes, the GPU in P0 (`GPU in P0` column `9/9`), before and after the patch's jar, back to back on the same machine; and the same bench with `--profile`, read with `tools/bench/profile.py`, for the patched code's share of its thread. What keeps a change depends on its depth (ADR-011): a narrow patch, the share the profile shows it removes, at least 1 % of its thread, with no regression in the bench; a replaced algorithm or a rewrite, a gain in the bench beyond its noise, two games on each side.
 
 ## Architecture
 
@@ -45,6 +45,16 @@ Every patch is one: it replaces code that runs each frame, each tick or for each
 - A patch that needs another mod's value reads it by name (`ForeignField`, `ApoliPowers`), never through a compile dependency (ADR-007); when it cannot be read, the patch steps aside and the original code runs.
 - Render's mixins, and Tick's on a mod's own method, name their targets as strings (`@Mixin(targets = ...)`, `remap = false`, `@Pseudo`); Tick's other mixins target Minecraft's classes and reach the other mods' handlers through MixinSquared. Neither mod has a compile dependency on the targeted mods.
 - The two mods share no code: `Patch` and the plugin exist once in each, adapted to what each reads; a third copy of a piece is the time to factor it (rule of three).
+
+## The game's own code
+
+Heatsink also optimizes the game's own code (ADR-011), in mods of their own, one per subsystem, apart from Render and Tick (ADR-015). The rules such a mod follows:
+
+- The depth follows the profile: a narrow patch, then an algorithm replaced, then a subsystem rewritten. Sodium and Iris stay the base of chunk rendering and shaders (ADR-011).
+- Parity with vanilla is strict by default; a departure is an option, off by default; a replaced algorithm or a rewrite is released with its differential tests, unit and in game (ADR-012).
+- Only a computation that shares no state with the game leaves the render or the server thread (ADR-013).
+- No incompatibility is declared with a performance mod. Where both patch one target, a measure says which applies: ours steps aside, or theirs is turned off through the mechanism that mod gives to other mods. A patch also steps aside, with a warning, where any other mod has taken its target, and has its switch in the mod's configuration file (ADR-014).
+- It is played in Wildcrest first; the author decides when it goes to the stores (ADR-016).
 
 ## Departures from the global rules
 
