@@ -7,7 +7,7 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
 ## Not scheduled
 
 - [x] R-7 The decisions of the vision for optimizing the game itself, as ADRs: its scope and depth, parity, threads, living with the performance mods, one mod per subsystem, publication (ADR-011 to ADR-016, `docs/journal/2026-12-09-vanilla-optimization-vision.md`)
-- [ ] R-8 A map of the game's own costs in Wildcrest
+- [~] R-8 A map of the game's own costs in Wildcrest
   - [ ] R-8.1 The play, chunks and world benches profiled on A1
   - [ ] R-8.2 The profile tool ranks by subsystem of the game, not only by mod
   - [ ] R-8.3 The map: each subsystem's share of each thread, who covers it already, the lever; the subjects it opens
