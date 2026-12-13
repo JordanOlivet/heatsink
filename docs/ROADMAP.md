@@ -7,9 +7,9 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
 ## Not scheduled
 
 - [x] R-7 The decisions of the vision for optimizing the game itself, as ADRs: its scope and depth, parity, threads, living with the performance mods, one mod per subsystem, publication (ADR-011 to ADR-016, `docs/journal/2026-12-09-vanilla-optimization-vision.md`)
-- [~] R-8 A map of the game's own costs in Wildcrest
+- [x] R-8 A map of the game's own costs in Wildcrest
   - [x] R-8.1 The play, chunks and world benches profiled on A1
-  - [~] R-8.2 The profile tool ranks by subsystem of the game, not only by mod; remains: its branch merged into Wildcrest's `main`
+  - [x] R-8.2 The profile tool ranks by subsystem of the game, not only by mod (Wildcrest `d85f1e8`)
   - [x] R-8.3 The map: each subsystem's share of each thread, who covers it already, the lever; the subjects it opens (`docs/cost-map.md`)
 - [ ] R-12 C2ME's density function compiler (`useDensityFunctionCompiler`, off in Wildcrest): an A/B on the chunks bench, and a check that the generated world matches (`docs/cost-map.md`, subject 1)
 - [ ] R-13 The height and column queries of structure placement, about 38 % of the generation workers: a narrow patch that keeps a query's answer or reuses a wrapped tree, parity checked chunk by chunk, in a world generation mod (ADR-015); only if R-12 leaves them there (`docs/cost-map.md`, subject 2)
