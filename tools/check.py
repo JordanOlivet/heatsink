@@ -22,7 +22,8 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-MODS = ["render", "tick"]
+# The Gradle builds whose Java analysis and unit tests the check runs: the two mods and the worldgen probe.
+GRADLE_BUILDS = ["mods/render", "mods/tick", "tools/worldgen-probe"]
 
 # The ratchet comes from the shared CI workflows repository through uv, pinned to a commit, so
 # a run needs the network only until uv has cached it.
@@ -37,8 +38,8 @@ SOURCE_PATHSPECS = ["*.java", "*.gradle", "*.py", "*.sh", "*.bat"]
 RUFF = ["uvx", "ruff@0.17.6"]
 
 
-def gradle(mod: str, *tasks: str) -> tuple[list[str], Path]:
-    directory = REPO / "mods" / mod
+def gradle(build: str, *tasks: str) -> tuple[list[str], Path]:
+    directory = REPO / build
     # Windows: by its full path, since cmd does not look in the current folder when
     # NoDefaultCurrentDirectoryInExePath is set (some shells set it). Elsewhere through sh:
     # the wrapper's executable bit is not set in every checkout.
@@ -52,7 +53,7 @@ STEPS: list[tuple[str, list[str], Path]] = [
     ("white space", [*RATCHET, "whitespace", *SOURCE_PATHSPECS], REPO),
     ("roadmap", [*RATCHET, "roadmap", "docs/ROADMAP.md"], REPO),
     ("Python analysis", [*RUFF, "check", "."], REPO),
-    *[(f"Java analysis and unit tests, {mod}", *gradle(mod, "test")) for mod in MODS],
+    *[(f"Java analysis and unit tests, {Path(build).name}", *gradle(build, "test")) for build in GRADLE_BUILDS],
 ]
 
 

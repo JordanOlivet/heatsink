@@ -1,7 +1,7 @@
 name: CI
 
 # ADR-005: thin callers of the shared reusable workflow, one job per mod. The check
-# (tools/check.py) runs once, after the Render build: it tests both mods.
+# (tools/check.py) runs once, after the Render build: it tests both mods and the worldgen probe.
 on:
   push:
     branches: [main]
