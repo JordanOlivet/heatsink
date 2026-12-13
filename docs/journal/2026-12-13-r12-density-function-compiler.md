@@ -71,6 +71,8 @@ The compiler removes most of the largest cost the map found, and the world it ge
 
 The pack's decoration differing at each launch also bears on R-3, whose parity comparison in game assumes the same seed and ticks give the same world state: proposed to the user as a subject.
 
+The user's answers (2026-12-13): the compiler turned on in Wildcrest, with its template world made again; R-13 kept, with the queries' 9.3 % as its target; the launch-to-launch decoration searched as R-16; the mods' biome lookups (about 13 % of the workers) searched as R-17.
+
 ## Not verified
 
 - The rates come from one series of three games on each side, on the PC just upgraded, after one throwaway game; the reference's games spread by about 28 %, the compiler's by 6 %.
