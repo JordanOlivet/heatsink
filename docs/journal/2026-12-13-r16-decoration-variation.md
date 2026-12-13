@@ -2,7 +2,7 @@
 
 ## Plan
 
-Goal: find what makes Wildcrest place its decoration (ore blobs, trees, plants) elsewhere at each launch from the same seed, while the biomes and the terrain stay (R-12, `docs/journal/2026-12-13-r12-density-function-compiler.md`), and whether a world can be made reproducible for the parity checks of R-3 and R-13.
+Goal: find what makes Wildcrest place its decoration (ore blobs, trees, plants) elsewhere at each launch from the same seed, while the biomes stay and the terrain's height moves in a few percent of its columns (R-12, `docs/journal/2026-12-13-r12-density-function-compiler.md`), and whether a world can be made reproducible for the parity checks of R-3 and R-13.
 
 Approach:
 
@@ -10,14 +10,16 @@ Approach:
 2. A feature's random is seeded by the world seed, the chunk and the feature's index in its decoration step; that index comes from the order of the generator's possible biomes. A diagnostic mod, `tools/worldgen-probe`, writes that order for each dimension at the server's start; two launches compared show whether it moves.
 3. Then the next cause that fits, one test at a time, each with two launches.
 
-Test level: the probe's logic (the report's lines and digests) has unit tests; the probe itself ran in two games of the chunks bench (`--add-mod`).
+Test level: the probe's logic (the report's lines and digests) has unit tests, run by the check; the probe itself ran in two games of the chunks bench (`--add-mod`). The tests were seen failing with a planted bug, a digest over the sorted names: the order test failed (`3 tests completed, 1 failed`); the two others hold the lines' and the summary's form, written before the code.
 
 ## Which blocks keep their place
 
 `tools/bench/worlddiff.py`'s reader, on 600 chunks of the two reference games `run-1` and `run-2` of `2026-12-13-2138`: for each block type, 2 x the blocks at the same place in both over the blocks in either (1.0 when the same seed places it).
 
-- At 0.94 to 1.00: what the noise, the surface rules and the structures place: lava (the aquifers), terracotta, grass block, Nature's Spirit's pink sandstone, kaolin, sandy soil and travertine, sandstone, stone and tuff bricks, polished tuff.
-- At 0.03 to 0.40: every decoration feature, the game's as much as the mods': the ores of every mod (coal 0.23, iron 0.30, diamond 0.29, Mekanism's, Mythic Metals', Krios'), the stone blobs (tuff, andesite, diorite, granite, gravel at 0.33 to 0.36), the trees (jungle log 0.03, oak leaves 0.37), vines, grass, seagrass, clay, the geodes' amethyst.
+- At 0.86 to 1.00: what the noise, the surface rules and the structures place: lava (the aquifers), terracotta, grass block, Nature's Spirit's pink sandstone, kaolin, sandy soil and travertine, sandstone, stone and tuff bricks, polished tuff.
+- At 0.03 to 0.55: every decoration feature, the game's as much as the mods': the ores of every mod (coal 0.23, iron 0.30, diamond 0.29, Mekanism's, Mythic Metals', Krios'), the stone blobs (tuff, andesite, diorite, granite, gravel at 0.33 to 0.36), the trees (jungle log 0.03, oak leaves 0.37, spruce leaves 0.51), vines, grass, seagrass 0.45, kelp 0.54, sculk, clay, the geodes' amethyst.
+
+Those two games ran with the compiler off, on the template of 01:35; the games below ran with it on, on the template of 23:19.
 
 ## The order of the biomes and features
 
@@ -37,7 +39,7 @@ So the biome order does move from one launch to the next, and with it the seeds 
 Two chunks games with C2ME on one worker (`--change config/c2me.toml:globalExecutorParallelism=1`; the game's log: `Config globalExecutorParallelism changed from 9 to 1`), `2026-12-13-2339` and `2026-12-13-2344`, on the template made with the compiler on (R-12):
 
 - Every decoration feature keeps its place: tuff 1.000, andesite 0.993, diorite and granite 0.998, coal ore 0.965, iron ore 0.999, Mekanism's ores 0.997 to 1.000, oak leaves 0.975, kelp 0.997, amethyst 1.000; vines 0.916, short grass 0.948 and cobblestone 0.726 the least.
-- `worlddiff`: of 2155 chunks full in both, 1372 identical; 783 differ by 165832 blocks, about 77 a chunk against about 7700 with nine workers; no biome, no structure start differs. What still differs is mostly cobblestone, gravel, stone and andesite swapped, in clusters of neighbouring chunks.
+- `worlddiff`: of 2155 chunks full in both, 1372 identical; 783 differ by 165832 blocks, about 77 a compared chunk; no biome, no structure start differs. The two probe games, on nine workers with the same template and compiler (`2026-12-13-2325`, `2026-12-13-2331`): of 14669 chunks full in both, 2 identical, about 8070 blocks a compared chunk, the structure starts of 43 chunks differing (their pieces), no biome. What still differs is mostly cobblestone, gravel, stone and andesite swapped, in clusters of neighbouring chunks.
 - The cost: 15.0 and 14.2 chunks/s, against about 90 with nine workers.
 
 So the decoration varies with the order in which C2ME's workers decorate.
@@ -46,7 +48,7 @@ So the decoration varies with the order in which C2ME's workers decorate.
 
 The mod jars that name the decoration's seeding or its feature application (`ChunkGenerator.applyBiomeDecoration`, `WorldgenRandom.setDecorationSeed` and `setFeatureSeed`, `featuresPerStep`, in their mixin maps and classes): BCLib, Fabric API's biome modification, Farfield, FasterRandom, Lithostitched, Mekanism, the Bumblezone, WorldWeaver, YUNG's API, dungeonz, voidz, redirected and the structure mods that only use the class.
 
-BCLib 21.0.13's `ChunkGeneratorMixin` adds an instance field to `ChunkGenerator`, `bclib_featureIteratorSeed`. It sets it to 0 at the head of `applyBiomeDecoration`, and changes the seed each `setFeatureSeed` call receives there to `Long.rotateRight(seed, counter++)`. The field belongs to the dimension's one generator, not to the call: when C2ME's workers decorate several chunks at once, they reset and advance the same counter, and each feature of each chunk gets a rotation that depends on how the threads interleave. On one worker the calls follow one another, and the result repeats. This fits every reading above: the game's own ores and trees vary as much as the mods', only with several workers, and the biomes, the terrain and the structures, seeded elsewhere, never.
+BCLib 21.0.13's `ChunkGeneratorMixin` adds an instance field to `ChunkGenerator`, `bclib_featureIteratorSeed`. It sets it to 0 at the head of `applyBiomeDecoration`, and changes the seed each `setFeatureSeed` call receives there to `Long.rotateRight(seed, counter++)`. The field belongs to the dimension's one generator, not to the call: when C2ME's workers decorate several chunks at once, they reset and advance the same counter, and each feature of each chunk gets a rotation that depends on how the threads interleave. On one worker the calls follow one another, and the result repeats. This fits every reading above: the game's own ores and trees vary as much as the mods', only with several workers, the biomes, seeded elsewhere, never; the structures' pieces, which differ in 43 chunks on nine workers, not on one.
 
 FasterRandom, the other candidate, replaces `RandomSource.create(seed)` and the thread-local and "thread-safe" sources with its own generator; its numbers are a function of the seed, so it does not make two launches differ by itself.
 
@@ -57,9 +59,10 @@ FasterRandom, the other candidate, replaces `RandomSource.create(seed)` and the 
 
 ## Conclusion
 
-The decoration differs at each launch because BCLib counts the features it reseeds in a field of the dimension's generator, shared by C2ME's parallel workers. A world is reproducible to about 77 blocks a chunk with C2ME on one worker, which a parity check can use at a sixth of the rate. A patch that keeps BCLib's counter per call (what BCLib does on one thread) would give back the reproducibility at full rate; proposed to the user, with the biome order and the remaining difference.
+Everything read points to BCLib's counter, kept in a field of the dimension's generator and shared by C2ME's parallel workers, as what makes the decoration differ at each launch. A world is reproducible to about 77 blocks a compared chunk with C2ME on one worker, which a parity check can use at a sixth of the rate. A patch that keeps BCLib's counter per call (what BCLib does on one thread) would give back the reproducibility at full rate; proposed to the user, with the biome order and the remaining difference.
 
 ## Not verified
 
 - That BCLib's counter is the whole cause was not shown by removing it: BetterNether and BetterEnd need BCLib, so the test is a patch that makes the counter per call, then two games on nine workers.
 - The probe's dump is read at the server's start; a mod that rebuilt the order later would not show.
+- A runtime error in one dimension's dump stops the dumps of the dimensions after it; it is a development tool, and the error shows in the log.
