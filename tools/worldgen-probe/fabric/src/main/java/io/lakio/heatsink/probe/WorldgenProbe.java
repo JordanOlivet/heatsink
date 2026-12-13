@@ -1,0 +1,65 @@
+package io.lakio.heatsink.probe;
+
+import io.lakio.heatsink.probe.mixin.ChunkGeneratorAccessor;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Writes, once the server has started, each dimension's biome and placed feature order to
+ * worldgen-probe/&lt;dimension&gt;.txt in the game folder, and its digests to the log (Heatsink R-16).
+ */
+public final class WorldgenProbe implements ModInitializer {
+    private static final Logger LOGGER = LoggerFactory.getLogger("heatsink_worldgen_probe");
+
+    @Override
+    public void onInitialize() {
+        ServerLifecycleEvents.SERVER_STARTED.register(WorldgenProbe::dump);
+    }
+
+    private static void dump(MinecraftServer server) {
+        Registry<PlacedFeature> placed = server.registryAccess().registryOrThrow(Registries.PLACED_FEATURE);
+        Path folder = FabricLoader.getInstance().getGameDir().resolve("worldgen-probe");
+        for (ServerLevel level : server.getAllLevels()) {
+            ChunkGenerator generator = level.getChunkSource().getGenerator();
+            List<String> biomes = generator.getBiomeSource().possibleBiomes().stream().map(WorldgenProbe::biomeName).toList();
+            List<List<String>> steps = ((ChunkGeneratorAccessor) generator).heatsinkProbe$getFeaturesPerStep().get().stream()
+                    .map(step -> step.features().stream().map(feature -> featureName(placed, feature)).toList())
+                    .toList();
+            ProbeReport report = new ProbeReport(level.dimension().location().toString(), biomes, steps);
+            Path file = folder.resolve(level.dimension().location().toString().replace(':', '_').replace('/', '_') + ".txt");
+            try {
+                Files.createDirectories(folder);
+                Files.write(file, report.lines(), StandardCharsets.UTF_8);
+            } catch (IOException exception) {
+                LOGGER.error("worldgen-probe: could not write {}", file, exception);
+            }
+            LOGGER.info(report.summary());
+        }
+    }
+
+    private static String biomeName(Holder<Biome> biome) {
+        return biome.unwrapKey().map(key -> key.location().toString()).orElse("<direct>");
+    }
+
+    private static String featureName(Registry<PlacedFeature> placed, PlacedFeature feature) {
+        ResourceLocation id = placed.getKey(feature);
+        return id == null ? "<inline>" : id.toString();
+    }
+}
