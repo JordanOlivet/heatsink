@@ -30,12 +30,12 @@ Where the CPU time of the game goes in Wildcrest, subsystem by subsystem, read f
 
 Inside world generation, **about half of the workers' samples are inside a density function's `mapAll`**: the tree of density functions rebuilt each time a `NoiseChunk` is made, when it wraps the noise router (`NoiseChunk.wrap`). Each wrap looks the function up in a hash map, and the records of the tree hash and compare themselves field by field, down the whole tree: 12.4 % of the samples end in such a `hashCode` or `equals`. Computing the noise itself (`ImprovedNoise`, `PerlinNoise`) is about 10 % of the work, most of it under zfastnoise.
 
-**Most of those `NoiseChunk`s are not a chunk's.** JFR keeps 64 frames of a stack by default, and the recursion of `mapAll` is deeper: 98 % of its samples had their stack cut, which hid their callers. A second chunks game kept 512 frames (`2026-12-13-0230`, 15.8 chunks/s, 0.1 % of stacks cut). There, 55.4 % of the workers' samples are inside `mapAll`, and 54.1 % are under `NoiseChunk`'s constructor. Of those, who built the `NoiseChunk`:
+**Most of that time goes to `NoiseChunk`s that are not a chunk's.** JFR keeps 64 frames of a stack by default, and the recursion of `mapAll` is deeper: 98 % of its samples had their stack cut, which hid their callers. A second chunks game kept 512 frames (`2026-12-13-0230`, 15.8 chunks/s, 0.1 % of stacks cut). There, 55.4 % of the workers' samples are inside `mapAll`, and 54.1 % are under `NoiseChunk`'s constructor. Those samples, by who built the `NoiseChunk`:
 
 | Built by | Share |
 |----------|------:|
 | a height query, `getBaseHeight`, from `ChunkGenerator.getFirstFreeHeight` or `getFirstOccupiedHeight` | 47.8 % |
-| a column query, `getBaseColumn`, from `NetherFossilStructure.findGenerationPoint` and moogs structures' extra spawning checks | 22.3 % |
+| a column query, `getBaseColumn`, from `NetherFossilStructure.findGenerationPoint`, moogs structures' extra spawning checks and others | 22.3 % |
 | the chunk itself, `NoiseChunk.forChunk` when its biomes are made | 29.8 % |
 
 The nearest mod above the constructor: C2ME 29.9 % (its scheduling of the chunk's own path), moogs structures 28.9 %, Lithostitched 20.1 %, Structurify 13.7 %, Ice and Fire 5.3 %.
