@@ -84,7 +84,7 @@ The window read runs from the title screen to the world's first frame, 152 s, an
 
 ## The subjects it opens
 
-Proposed in this order; each enters the roadmap only on the user's word.
+Proposed in this order; the user put all four in the roadmap, in this order, as R-12 to R-15 (2026-12-13).
 
 1. **C2ME's density function compiler in Wildcrest** (Wildcrest, not Heatsink): an A/B of `useDensityFunctionCompiler` on the chunks bench, and a check that the generated world matches. It may cover the largest cost on the map with a setting; it decides the next subject. About 30 minutes.
 2. **The height queries of structure placement** (a Heatsink mod for world generation, ADR-015): about 38 % of the generation workers' time rebuilds the density function tree for one column. A narrow patch first: the answer of a height or column query depends only on the generator, the column and the heightmap type, so it can be kept and reused, or the column's `NoiseChunk` can reuse a wrapped tree. Parity checked chunk by chunk (ADR-012). The per-chunk rebuild (about 16 %) comes after. Only if subject 1 leaves them there.
