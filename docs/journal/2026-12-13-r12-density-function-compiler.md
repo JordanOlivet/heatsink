@@ -18,7 +18,7 @@ Risks: the compiler may change the world (it claims to implement every vanilla f
 
 ## The bench's changes
 
-Wildcrest commits `3e95a77` (`--change` sets an indented TOML key), `82af855` (the chunks bench keeps its region files; `worlddiff.py`) and `7916767` (the review's fixes), fast-forwarded onto its `main`.
+Wildcrest commits `3e95a77` (`--change` sets an indented TOML key), `82af855` (the chunks bench keeps its region files; `worlddiff.py`) and `7916767` (the review's fixes), fast-forwarded onto its `main`; the chunks rows of A2 and a paragraph on this A/B are in its `docs/perf.md` (`92fc6f7`).
 
 - `changed_line` on the real `c2me.toml`: one line found, rewritten `\tuseDensityFunctionCompiler = true`; six cases (properties, `options.txt`, JSON, TOML, a comment, a longer key) pass, and the old code fails the TOML case and finds no line in `c2me.toml`.
 - `worlddiff`'s reader on the template world: 3969 chunks (zlib), 1074 at full status, 25776 sections unpacked with every index inside its palette, the counts a world's (air, deepslate, stone, water first); with the block width planted at 5 bits instead of 4, 2790 sections fail.
@@ -28,15 +28,15 @@ Wildcrest commits `3e95a77` (`--change` sets an indented TOML key), `82af855` (t
 
 The dry pass, on the user's word after the upgrade (`2026-12-13-2132`): 35.1 chunks/s, 67.6 FPS at the spawn while generating, 28.3 ms of tick, the GPU in P0. Not a row.
 
-The reference, three games of the pack as committed on A2 (`2026-12-13-2138`): 31.4, 24.0 and 26.8 chunks/s, median 26.8; 61.2 / 26.4 FPS, 28 ms of tick, 3/3 in P0. The games spread by about 27 % of the median, more than the A1 row's games: an A/B needs to be beyond that.
+The reference, three games of the pack as committed on A2 (`2026-12-13-2138`): 31.4, 24.0 and 26.8 chunks/s, median 26.8; 61.2 / 26.4 FPS, 28 ms of tick, 3/3 in P0. The games spread by about 28 % of the median: an A/B needs to be beyond that.
 
 ## Wildcrest's world is not the same from one launch to the next
 
-`worlddiff` between two reference games (`run-1` and `run-2` of `2026-12-13-2138`): 4209 chunks full in both and absent from the template; 3 identical. 4206 differ, by 32.5 million blocks: stone types swapped (tuff and deepslate, stone and andesite, diorite, granite, dirt; each pair as often one way as the other), and air against trees, vines, grass and some deepslate. The biomes are identical in every chunk. The structures start in the same chunks; Ice and Fire's pixie villages differ in their pieces in 18 chunks.
+`worlddiff` between two reference games (`run-1` and `run-2` of `2026-12-13-2138`): 4209 chunks full in both and absent from the template; 3 identical. 4206 differ, by 32.5 million blocks: stone types swapped (tuff and deepslate, stone and andesite, diorite, granite, dirt; each pair as often one way as the other), and air against trees, vines, grass and some deepslate. The biomes are identical in every chunk. The structures start in the same chunks; their pieces differ in 18 chunks, all Ice and Fire's pixie villages (one beside a moogs structures stable).
 
 So the noise that places the biomes is the same, and what the decoration step places (ore blobs, trees, plants, some underground features) is not: the same seed gives another decoration at each launch. A block-by-block comparison cannot prove a change leaves the world as it was; the biomes can, for the climate's density functions, since their floor is zero.
 
-The terrain's height, column by column, is a second measure: the highest block the noise and the surface rules place (stone, deepslate, the stone types, water, lava, the surface blocks such as grass, sand, gravel, snow, terracotta), which trees and plants do not change. Between two reference games 4.1 to 4.4 % of the columns differ, as often up as down, most by one block. A density function that computed another terrain would move far more columns.
+The terrain's height, column by column, is a second measure: the highest block the noise and the surface rules place (stone, deepslate, the stone types, water, lava, the surface blocks such as grass, sand, gravel, snow, terracotta), which trees and plants do not change. Between two reference games, on the 4209 chunks every game of the A/B brought to full status, 4.34 to 4.45 % of the columns differ, as often up as down, most by one block.
 
 ## The A/B
 
@@ -52,26 +52,29 @@ The rate is 3.4 times the reference's, with no overlap between the games. The fr
 Parity, against the reference:
 
 - Biomes: no cell differs, in any of the nine pairs of a reference game and a compiler game.
-- Terrain heights: 4.0, 4.8 and 4.4 % of the columns differ (reference against compiler, game by game), within the reference's own 4.1 to 4.4 %, as often up as down.
-- Blocks, on the 4209 chunks every game brought to full status: 7650 to 7720 blocks a chunk differ between two reference games, 9280 to 9370 between two compiler games, 8780 to 8920 between a reference and a compiler game. A change of the world would put the reference-compiler pairs beyond both floors; they lie between them, as when the compiler's games only decorate with more variation, generating three times faster. The kinds of differences are the floor's: stone types swapped, trees, plants, kelp.
-- Errors: the compiler's games log two kinds of world generation errors the reference's do not (`Tried to load invalid item` with an old attribute name, and `MalformedJsonException`, on C2ME's workers), each after Chunky passed 9946 chunks, where no reference game went (5371 at most): they come from what lies farther, not from the compiler. Amendments' and Supplementaries' texture errors at the start show in one compiler game of three.
+- Terrain heights, on the 4209 chunks every game brought to full status: 4.34 to 4.45 % of the columns differ between two reference games, 4.94 to 5.08 % between two compiler games, 4.74 to 4.92 % between a reference and a compiler game, as often up as down in every pair.
+- Blocks, on the same chunks: 7650 to 7720 blocks a chunk differ between two reference games, 9280 to 9370 between two compiler games, 8780 to 8920 between a reference and a compiler game. The kinds of differences are the floor's: stone types swapped, trees, plants, kelp.
+- Read together: the compiler's games differ more among themselves than the reference's do, and the reference-compiler pairs lie between the two floors, a little above their middle (8500 blocks, 4.69 % of the columns) in both measures. That is what an unchanged world decorated with more variation would give; it does not rule out a change smaller than that extra variation. Why the compiler's games vary more was not looked for; generating three times faster on the same workers is a guess.
+- Errors: the compiler's games log two kinds of world generation errors the reference's do not (`Tried to load invalid item` with an old attribute name, and `MalformedJsonException`, on C2ME's workers), each after Chunky passed 9946 chunks, where no reference game went (5371 at most): they likely come from what lies farther, not from the compiler. Amendments' and Supplementaries' texture errors at the start show in one compiler game of three.
 
 ## What stays of the cost
 
 One profiled chunks game with the compiler (`2026-12-13-2235`, 74.3 chunks/s under the recording, 0.2 % of stacks cut; readings in its `readings/`):
 
-- 5.2 % of the workers' samples are inside a density function's `mapAll`, against 55.4 % without the compiler (`2026-12-13-0230`, A1); 4.7 % under `NoiseChunk`'s constructor, of which 62 % for the chunk's own `forChunk` and about 35 % for height and column queries: about 1.7 % of the workers, under ADR-011's 5 % line. The nearest mods above the constructor: C2ME 64 %, moogs structures 20 %, Lithostitched 7 %, Structurify 6 %.
+- 5.2 % of the workers' samples are inside a density function's `mapAll`, against 55.4 % without the compiler (`2026-12-13-0230`, on A1, so the two shares come from two machines); 4.7 % under `NoiseChunk`'s constructor, of which 62 % for the chunk's own `forChunk` and about 35 % for height and column queries. The nearest mods above the constructor: C2ME 64 %, moogs structures 20 %, Lithostitched 7 %, Structurify 6 %.
+- The height and column queries whole (the samples through `NoiseBasedChunkGenerator.getBaseHeight` or `getBaseColumn`, `readings/queries.txt`): 9.3 % of the workers (`getBaseHeight` 6.0 %, `getBaseColumn` 3.3 %), of which 1.7 % rebuilds the tree and the rest computes the column's density with the compiled functions; without the compiler, 41.6 % (A1). Still above ADR-011's 5 % line.
 - The workers' largest costs are then the noise's sampling (`ImprovedNoise.sampleAndLerp` 18.4 %, `PerlinNoise.getValue` 3.3 %, `ImprovedNoise.noise` 2.3 %), called by the compiled functions, and the biome lookups of mods: Puffish's Biome Dither (`BiomeManager.getFiddledDistance`, `LinearCongruentialGenerator.next`, `Math.floorMod`, about 7 %), Biolith and TerraBlender's climate search (`searchTreeGet`, `Climate.distance`, about 6 %). zfastnoise's aquifer is 3.3 %.
 
 ## Conclusion
 
-The compiler removes the largest cost the map found, with the world unchanged as far as the pack's own variation lets it be read. R-13 was to patch the height queries "only if R-12 leaves them there": with the compiler they are about 1.7 % of the workers. Turning the compiler on is Wildcrest's decision (its `config/c2me.toml`); proposed to the user, with R-13's drop.
+The compiler removes most of the largest cost the map found, and the world it generates is consistent with the reference's as far as the pack's own variation lets it be read. R-13 was to patch the height queries "only if R-12 leaves them there": with the compiler their tree rebuild is 1.7 % of the workers, and the queries whole 9.3 %. What would remain for R-13 is keeping a query's answer, its rebuild gone: proposed to the user with that figure, after turning the compiler on in Wildcrest, which is Wildcrest's decision (its `config/c2me.toml`).
 
 The pack's decoration differing at each launch also bears on R-3, whose parity comparison in game assumes the same seed and ticks give the same world state: proposed to the user as a subject.
 
 ## Not verified
 
-- The rates come from one series of three games on each side, on the PC just upgraded, after one throwaway game; the reference's games spread by about 27 %, the compiler's by 6 %.
-- The parity is read through the biomes, the terrain's height and a block floor, not block by block, since the pack does not generate the same decoration twice; a difference smaller than that variation, in the decoration itself, would not show.
+- The rates come from one series of three games on each side, on the PC just upgraded, after one throwaway game; the reference's games spread by about 28 %, the compiler's by 6 %.
+- The parity is read through the biomes, the terrain's height and the blocks against the pack's own variation, not block by block, since the pack does not generate the same decoration twice: a change smaller than the compiler games' extra variation would not show.
+- That the compiler's games' extra errors come from the farther terrain rests on where they appear, not on their cause.
 - What makes the decoration vary from one launch to the next was not looked for.
 - The compiler's frame rate at the spawn while generating was not measured apart from the chunks bench's one scene.
