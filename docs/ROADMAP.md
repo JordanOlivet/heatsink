@@ -11,7 +11,7 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
   - [x] R-8.1 The play, chunks and world benches profiled on A1
   - [x] R-8.2 The profile tool ranks by subsystem of the game, not only by mod (Wildcrest `d85f1e8`)
   - [x] R-8.3 The map: each subsystem's share of each thread, who covers it already, the lever; the subjects it opens (`docs/cost-map.md`)
-- [~] R-12 C2ME's density function compiler (`useDensityFunctionCompiler`, off in Wildcrest): an A/B on the chunks bench, and a check that the generated world matches (`docs/cost-map.md`, subject 1)
+- [x] R-12 C2ME's density function compiler (`useDensityFunctionCompiler`, off in Wildcrest): an A/B on the chunks bench, and a check that the generated world matches (`docs/cost-map.md`, subject 1)
 - [ ] R-13 The height and column queries of structure placement, about 38 % of the generation workers: a narrow patch that keeps a query's answer or reuses a wrapped tree, parity checked chunk by chunk, in a world generation mod (ADR-015); only if R-12 leaves them there (`docs/cost-map.md`, subject 2)
 - [ ] R-14 Listing the zip resource packs at the start, about 43 % of the render thread's start samples: an index of a zip pack's entries built once, after reading whether ModernFix covers it; its line, the world bench's `start_s` beyond its noise, two games on each side (`docs/cost-map.md`, subject 3)
 - [ ] R-15 Tag checks on the server thread, 4 to 6 % of it: first the parity question of comparing tag keys by identity (ADR-012), then a measure against ADR-011's 1 % line (`docs/cost-map.md`, subject 4)
