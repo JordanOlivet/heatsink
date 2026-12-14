@@ -72,6 +72,8 @@ The review pointed out that a reused `NoiseChunk` skips more than the tree's reb
 
 The plan stops at its first step. B, a `NoiseChunk` moved to another cell, stays not proposed (a rewrite under six mods, and R-3's level first). Proposed to the user: drop R-13. Two thirds of what the queries cost is the column's own walk, which a reuse of the cell does not remove.
 
+The user dropped R-13 on 2026-12-14, after step 1.
+
 ## Commits
 
 On `main` (pull request 12): `51a81ff` the probe's query tally, `3fea30e` the second game's tally, `bd80cc1` the tally keyed by predicate and counted per kind, `704e352` the corrected measure and the tree reuse lever, `b0248ef` R-13 aimed at the tree reuse and ADR-017, `3ea3db6` the review's corrections to both.
