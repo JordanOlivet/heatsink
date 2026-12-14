@@ -34,7 +34,7 @@ Python 3 goes through **uv** (`uv run <script>`).
 
 ## Hot paths
 
-Every patch is one: it replaces code that runs each frame, each tick or for each entity. The protocol is Wildcrest's play bench (ADR-006, its `docs/perf.md`): one game of a warm-up and three measured rounds in three scenes, the GPU in P0 (`GPU in P0` column `9/9`), before and after the patch's jar, back to back on the same machine; and the same bench with `--profile`, read with `tools/bench/profile.py`, for the patched code's share of its thread. What keeps a change depends on its depth (ADR-011): a narrow patch, the share the profile shows it removes, at least 1 % of its thread, with no regression in the bench; a replaced algorithm or a rewrite, a gain in the bench beyond its noise, two games on each side.
+Every patch is one: it replaces code that runs each frame, each tick or for each entity. The protocol is Wildcrest's play bench (ADR-006, its `docs/perf.md`): one game of a warm-up and three measured rounds in three scenes, the GPU in P0 (`GPU in P0` column `9/9`), before and after the patch's jar, back to back on the same machine; and the same bench with `--profile`, read with `tools/bench/profile.py`, for the patched code's share of its thread. What keeps a change depends on its depth (ADR-011, ADR-018): a narrow patch, the share the profile shows it removes, at least 0.3 % of its thread, its parity exact, the small patches of a release measured together in one profiled game before and after its jar, with no regression in the bench; a replaced algorithm or a rewrite, a gain in the bench beyond its noise, two games on each side.
 
 ## Architecture
 

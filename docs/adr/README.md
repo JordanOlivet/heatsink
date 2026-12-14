@@ -18,10 +18,11 @@ One file per structuring decision, `NNN-title.md`. This index has one line per d
 | [008](008-mixinsquared-for-other-mods-handlers.md) | MixinSquared, inside Tick's jar, to patch other mods' mixin handlers | 2026-12-07 | active, amended by 010 |
 | [009](009-versioning-and-release.md) | Versioning and release: SemVer per mod, tags per mod, published by CI | 2026-12-07 | active, amended by 016 |
 | [010](010-tick-patches-a-mods-own-method-too.md) | Tick patches a mod's own method too, its injector not required | 2026-12-07 | active |
-| [011](011-the-games-own-code-as-deep-as-a-profile-justifies.md) | Heatsink also optimizes the game's own code, as deep as a profile justifies | 2026-12-09 | active |
+| [011](011-the-games-own-code-as-deep-as-a-profile-justifies.md) | Heatsink also optimizes the game's own code, as deep as a profile justifies | 2026-12-09 | active, amended by 018 |
 | [012](012-parity-with-vanilla-strict-by-default.md) | Parity with vanilla, strict by default | 2026-12-09 | active |
 | [013](013-threads-pure-computations-only.md) | Threads: pure computations off the main threads, the parallel tick apart | 2026-12-09 | active |
 | [014](014-living-with-the-performance-mods.md) | Living with the performance mods: both installed, patch by patch | 2026-12-09 | active |
 | [015](015-one-mod-per-subsystem.md) | One mod per subsystem of the game; Render and Tick keep their promise | 2026-12-09 | active, amended by 017 |
 | [016](016-a-new-mod-is-played-in-wildcrest-first.md) | A new mod is played in Wildcrest first; the author decides when it goes to the stores | 2026-12-09 | active |
 | [017](017-tick-fixes-what-a-performance-mod-breaks.md) | Tick also fixes another mod's code that a performance mod breaks | 2026-12-14 | active |
+| [018](018-small-narrow-patches-count-together.md) | Small narrow patches count, and are measured together | 2026-12-14 | active |
