@@ -67,6 +67,8 @@ tasks.withType(JavaCompile).configureEach {
 
 test {
     useJUnitPlatform()
+    // ShapesFitTargetModsTest reads that folder: a new one must run the tests again, not find them up to date.
+    inputs.property('heatsinkModsDir', System.getenv('HEATSINK_MODS_DIR') ?: '')
 }
 
 loom {
