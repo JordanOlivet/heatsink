@@ -178,11 +178,18 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
 
     /** Whether the patched method calls the patch's injector: the mod's own method, or its merged handler,
      * whose name ends with $ and the handler's, as Mixin merges it (for instance
-     * handler$hga000$extraspellattributes$getHealthDissolution, modifyReturnValue$bgi000$apoli$modifyAttribute). */
+     * handler$hga000$extraspellattributes$getHealthDissolution, modifyReturnValue$bgi000$apoli$modifyAttribute),
+     * or with $, the mod's id, $ and the handler's name without its own "id_" prefix, which Mixin drops
+     * (BCLib's bclib_updateFeatureSeed merges as modify$cfd000$bclib$updateFeatureSeed). */
     static boolean handlerCallsInjector(ClassNode targetClass, Patch patch) {
         String mergedSuffix = "$" + patch.handler();
+        String idPrefix = patch.modId() + "_";
+        String strippedSuffix = patch.handler().startsWith(idPrefix)
+                ? "$" + patch.modId() + "$" + patch.handler().substring(idPrefix.length())
+                : mergedSuffix;
         for (MethodNode method : targetClass.methods) {
-            boolean patched = method.name.equals(patch.handler()) || method.name.endsWith(mergedSuffix);
+            boolean patched = method.name.equals(patch.handler()) || method.name.endsWith(mergedSuffix)
+                    || method.name.endsWith(strippedSuffix);
             if (patched && method.desc.equals(patch.handlerDescriptor())) {
                 for (AbstractInsnNode instruction : method.instructions) {
                     if (instruction instanceof MethodInsnNode call && call.name.contains(patch.injector())) {
