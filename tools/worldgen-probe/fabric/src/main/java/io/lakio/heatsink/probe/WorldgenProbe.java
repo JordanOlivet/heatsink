@@ -30,6 +30,7 @@ public final class WorldgenProbe implements ModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("heatsink_worldgen_probe");
     private static final QueryTally QUERIES = new QueryTally(200_000);
     private static final CellTally CELLS = new CellTally();
+    private static final DitherTally DITHER = new DitherTally();
 
     @Override
     public void onInitialize() {
@@ -37,6 +38,7 @@ public final class WorldgenProbe implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             LOGGER.info(QUERIES.summary());
             LOGGER.info(CELLS.summary());
+            LOGGER.info(DITHER.summary());
         });
     }
 
@@ -72,6 +74,11 @@ public final class WorldgenProbe implements ModInitializer {
     /** Counts the cell of a height or column query (R-13, step 1). */
     public static void cell(CellTally.Cell cell) {
         CELLS.record(cell);
+    }
+
+    /** Counts one of Puffish's Biome Dither lookups (R-17, step 1). */
+    public static void dither(boolean candidatesOfOneBiome, int x, int z) {
+        DITHER.record(candidatesOfOneBiome, x, z);
     }
 
     private static String biomeName(Holder<Biome> biome) {
