@@ -23,14 +23,17 @@ import org.slf4j.LoggerFactory;
 
 /**
  * Writes, once the server has started, each dimension's biome and placed feature order to
- * worldgen-probe/&lt;dimension&gt;.txt in the game folder, and its digests to the log (Heatsink R-16).
+ * worldgen-probe/&lt;dimension&gt;.txt in the game folder, and its digests to the log (Heatsink R-16); and counts
+ * the height and column queries world generation asks, logging how many repeat (R-13).
  */
 public final class WorldgenProbe implements ModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("heatsink_worldgen_probe");
+    private static final QueryTally QUERIES = new QueryTally(200_000);
 
     @Override
     public void onInitialize() {
         ServerLifecycleEvents.SERVER_STARTED.register(WorldgenProbe::dump);
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> LOGGER.info(QUERIES.summary()));
     }
 
     private static void dump(MinecraftServer server) {
@@ -51,6 +54,14 @@ public final class WorldgenProbe implements ModInitializer {
                 LOGGER.error("worldgen-probe: could not write {}", file, exception);
             }
             LOGGER.info(report.summary());
+        }
+    }
+
+    /** Counts a height or column query (R-13), logging the tally every 200,000 of them. */
+    public static void query(QueryTally.Query query) {
+        String summary = QUERIES.record(query);
+        if (summary != null) {
+            LOGGER.info(summary);
         }
     }
 
