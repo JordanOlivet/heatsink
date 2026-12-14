@@ -36,6 +36,32 @@ class FrozenSlotsTest {
     }
 
     @Test
+    void itKeepsTheNumbersAskedInTheSetsOrder() {
+        IntSet live = slots();
+        FrozenSlots frozen = (FrozenSlots) FrozenSlots.of(live);
+
+        List<Integer> expected = walked(live).stream().filter(slot -> slot >= 98 && slot <= 105).toList();
+        assertEquals(expected, walked(frozen.keeping(slot -> slot >= 98 && slot <= 105)));
+    }
+
+    @Test
+    void itKeepsTheNumbersOnce() {
+        FrozenSlots frozen = (FrozenSlots) FrozenSlots.of(slots());
+        int[] asked = {0};
+
+        IntSet first = frozen.keeping(slot -> {
+            asked[0]++;
+            return slot == 98;
+        });
+        IntSet second = frozen.keeping(slot -> {
+            asked[0]++;
+            return slot == 98;
+        });
+        assertSame(first, second);
+        assertEquals(frozen.size(), asked[0]);
+    }
+
+    @Test
     void itGivesTheSetsNumbersInTheSetsOrder() {
         IntSet live = slots();
         IntSet frozen = FrozenSlots.of(live);

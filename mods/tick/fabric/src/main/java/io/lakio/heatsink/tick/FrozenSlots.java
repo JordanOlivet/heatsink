@@ -4,7 +4,9 @@ import it.unimi.dsi.fastutil.ints.AbstractIntSet;
 import it.unimi.dsi.fastutil.ints.IntIterator;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
+import java.util.Arrays;
 import java.util.NoSuchElementException;
+import java.util.function.IntPredicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -25,6 +27,8 @@ public final class FrozenSlots extends AbstractIntSet {
     private final IntSet source;
     private final int[] values;
     private final Integer[] boxed;
+    /** The numbers {@link #keeping} kept: immutable once set, so a race only computes it twice. */
+    private volatile FrozenSlots kept;
 
     private FrozenSlots(IntSet source, int[] values) {
         this.source = source;
@@ -60,6 +64,17 @@ public final class FrozenSlots extends AbstractIntSet {
         frozen = new FrozenSlots(live, values);
         last = frozen;
         return frozen;
+    }
+
+    /** The numbers of this copy the test keeps, in the same order, worked out once for this copy. */
+    public FrozenSlots keeping(IntPredicate test) {
+        // One test is ever asked in the game, the slots of a living entity's equipment: kept for this copy.
+        FrozenSlots known = kept;
+        if (known == null) {
+            known = new FrozenSlots(source, Arrays.stream(values).filter(test).toArray());
+            kept = known;
+        }
+        return known;
     }
 
     /** Whether the copy holds each number of the set once, and nothing else. */
