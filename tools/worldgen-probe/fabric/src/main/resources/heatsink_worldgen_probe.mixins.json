@@ -4,7 +4,8 @@
     "package": "io.lakio.heatsink.probe.mixin",
     "compatibilityLevel": "JAVA_21",
     "mixins": [
-        "ChunkGeneratorAccessor"
+        "ChunkGeneratorAccessor",
+        "NoiseBasedChunkGeneratorMixin"
     ],
     "injectors": {
         "defaultRequire": 1

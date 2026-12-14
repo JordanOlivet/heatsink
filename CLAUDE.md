@@ -45,7 +45,7 @@ Every patch is one: it replaces code that runs each frame, each tick or for each
 - A patch that needs another mod's value reads it by name (`ForeignField`, `ApoliPowers`), never through a compile dependency (ADR-007); when it cannot be read, the patch steps aside and the original code runs.
 - Render's mixins, and Tick's on a mod's own method, name their targets as strings (`@Mixin(targets = ...)`, `remap = false`, `@Pseudo`); Tick's other mixins target Minecraft's classes and reach the other mods' handlers through MixinSquared. Neither mod has a compile dependency on the targeted mods.
 - The two mods share no code: `Patch` and the plugin exist once in each, adapted to what each reads; a third copy of a piece is the time to factor it (rule of three).
-- `tools/worldgen-probe`: a development mod, never released, its own Gradle build like a mod's (`.\gradlew.bat build` there; its unit tests run in the check). Added to a bench game with `--add-mod`, it writes each dimension's biome and placed feature order to `worldgen-probe/<dimension>.txt` at the server's start, and their digests to the log: two launches compared show whether the decoration's seeds can repeat (R-16).
+- `tools/worldgen-probe`: a development mod, never released, its own Gradle build like a mod's (`.\gradlew.bat build` there; its unit tests run in the check). Added to a bench game with `--add-mod`, it writes each dimension's biome and placed feature order to `worldgen-probe/<dimension>.txt` at the server's start, and their digests to the log: two launches compared show whether the decoration's seeds can repeat (R-16). It also counts the height and column queries world generation asks, and logs how many repeat (R-13).
 
 ## The game's own code
 

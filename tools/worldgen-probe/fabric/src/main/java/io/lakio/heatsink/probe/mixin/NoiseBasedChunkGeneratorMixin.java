@@ -1,0 +1,32 @@
+package io.lakio.heatsink.probe.mixin;
+
+import io.lakio.heatsink.probe.QueryTally;
+import io.lakio.heatsink.probe.WorldgenProbe;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+/** Counts the height and column queries world generation asks a noise generator (Heatsink R-13); changes none. */
+@Mixin(NoiseBasedChunkGenerator.class)
+abstract class NoiseBasedChunkGeneratorMixin {
+
+    @Inject(method = "getBaseHeight", at = @At("HEAD"))
+    private void heatsinkProbe$countHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random,
+                                           CallbackInfoReturnable<Integer> answer) {
+        WorldgenProbe.query(new QueryTally.Query(System.identityHashCode(this), "height:" + type.name(), x, z,
+                level.getMinBuildHeight(), level.getHeight(), System.identityHashCode(random)));
+    }
+
+    @Inject(method = "getBaseColumn", at = @At("HEAD"))
+    private void heatsinkProbe$countColumn(int x, int z, LevelHeightAccessor level, RandomState random,
+                                           CallbackInfoReturnable<NoiseColumn> answer) {
+        WorldgenProbe.query(new QueryTally.Query(System.identityHashCode(this), "column", x, z,
+                level.getMinBuildHeight(), level.getHeight(), System.identityHashCode(random)));
+    }
+}
