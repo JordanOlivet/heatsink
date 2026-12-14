@@ -31,6 +31,15 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
     private static final String ATTRIBUTE_POWER = "io/github/apace100/apoli/power/type/ModifyAttributePowerType";
     private static final String INVENTORY_UTIL = "io/github/apace100/apoli/util/InventoryUtil";
     private static final String INT_SET = "it/unimi/dsi/fastutil/ints/IntSet";
+    private static final String BCLIB_MIXIN = "org/betterx/bclib/mixin/common/ChunkGeneratorMixin";
+    // Read from BCLib 21.0.13 (Wildcrest, 2026-12-14): the rotation by the count, and the count's reset at the
+    // start of each decoration, which the patch's own per-decoration count stands for.
+    private static final Shape BCLIB_ROTATION = new Shape("bclib_updateFeatureSeed", "(J)J", List.of(
+            "LLOAD 1", "ALOAD 0", "DUP", "GETFIELD " + BCLIB_MIXIN + ".bclib_featureIteratorSeed", "DUP_X1", "ICONST_1", "IADD",
+            "PUTFIELD " + BCLIB_MIXIN + ".bclib_featureIteratorSeed", "INVOKESTATIC java/lang/Long.rotateRight(JI)J", "LRETURN"));
+    private static final Shape BCLIB_RESET = new Shape("bclib_obBiomeGenerate",
+            "(Lnet/minecraft/class_5281;Lnet/minecraft/class_2791;Lnet/minecraft/class_5138;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V",
+            List.of("ALOAD 0", "ICONST_0", "PUTFIELD " + BCLIB_MIXIN + ".bclib_featureIteratorSeed", "RETURN"));
 
     // Read from Extra Spell Attributes 1.6.0 and apoli 2.12.0-pre.3 (inside Origins 1.13.0-pre.3), the
     // versions Wildcrest ships (2026-12-07), in the game's intermediary names, as in their jars. Each shape is
@@ -95,7 +104,11 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                                     "INVOKEINTERFACE " + INT_SET + ".addAll(Lit/unimi/dsi/fastutil/ints/IntCollection;)Z", "POP", "GOTO",
                                     "GETSTATIC " + INVENTORY_UTIL + ".ALL_SLOTS", "ARETURN"))),
                     "heatsink$frozenSlots",
-                    "apoli's item stack links, on each living entity's tick, walk the slot numbers without boxing them")
+                    "apoli's item stack links, on each living entity's tick, walk the slot numbers without boxing them"),
+            // The handler returns the seed rotated by the count, then counts one more; the reset sets it to zero.
+            new Patch("BclibFeatureSeedMixin", "bclib", "org.betterx.bclib.mixin.common.ChunkGeneratorMixin",
+                    "bclib_updateFeatureSeed", List.of(BCLIB_ROTATION, BCLIB_RESET), "heatsink$perThreadFeatureSeed",
+                    "BCLib's feature seeds, in each chunk's decoration, counted per decoration and decorating thread")
     ).stream().collect(Collectors.toMap(Patch::mixin, Function.identity()));
 
     private String mixinPackage = "";
