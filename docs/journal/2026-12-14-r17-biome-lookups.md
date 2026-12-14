@@ -59,8 +59,9 @@ Two profiled chunks games back to back on the template of 16:33, Tick with R-16.
 |-|------------------------|-------------------------|------------------------------|
 | Before | 9.6 % of the workers | 17.3 % | 87.3 |
 | After | 4.4 % | 11.6 % | 87.8 |
+| After, final (`2026-12-14-2036`, the array, the review's fixes) | 3.2 % | 11.5 % | 87.2 |
 
-5.2 points of the workers' time removed, more than five times ADR-011's line. What stayed in the lookups after (`readings/r17-after-split.txt`): the patch's check 2.3 % of the workers, of which its map of layers about 0.8 % (`HashMap.computeIfAbsent` and its hashing); the mod's random and the game's fiddle for the lookups whose quarts differ, 2.1 %. The map was then replaced by an array indexed by the quart's height and cleared by a stamp (`d23ce27`), to measure in one more profiled game.
+5.2 points of the workers' time removed, more than five times ADR-011's line. What stayed in the lookups after (`readings/r17-after-split.txt`): the patch's check 2.3 % of the workers, of which its map of layers about 0.8 % (`HashMap.computeIfAbsent` and its hashing); the mod's random and the game's fiddle for the lookups whose quarts differ, 2.1 %. The map was then replaced by an array indexed by the quart's height and cleared by a stamp (`d23ce27`). The final jar (`ef3789c`, the review's fixes too) was profiled in one more game: the check fell to 1.2 % of the workers (its leaves now the thread's local window, 0.22 %, and the reads themselves), the fiddle of the mixed lookups stayed at 2.0 %, and Biome Dither's lookups in all at 3.2 % of the workers, against 9.6 % without the patch: 6.4 points removed (`readings/r17-after-split.txt` of each game).
 
 The generation rate did not move beyond one game's noise (87.3 and 87.8 chunks/s; the reference games spread by about 27 %, R-22): the workers' time freed went to the rest of generation, which other limits than the workers' time bound in this bench.
 
@@ -74,3 +75,7 @@ An agent without the session's context reviewed the diff: no defect in the answe
 - the plugin's BCLib comment is back above its entry.
 
 Left as it is: no game checked the patched lookups' own answers, because the probe's check at the return does not run where the patch returns at the head. The game without the patch (step 3) shows the answer is the uniform biome; the patch's own logic is held by `DitherShortcutTest`, against a brute force of every draw.
+
+## Where R-17 stands
+
+The Biome Dither patch is done, verified in game (parity over 322 million lookups, 6.4 points of the workers removed). Its release is Tick's next MINOR, 0.3.0 by ADR-009, on the user's word. Biolith's climate search (7.6 to 8.1 % of the workers in these games) has no narrow lever found: it keeps a warm start and searches for two nodes (the lookups read, at the top of this journal); it stays under R-17, to be read again or dropped on the user's word. TerraBlender's search was not seen apart in these profiles.
