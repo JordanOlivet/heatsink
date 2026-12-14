@@ -34,3 +34,32 @@ About 400 million lookups in four minutes of generation: with 99.1 % of them in 
 
 The lookups took 9.6 % of the workers in R-12's profiled game (without R-16.2's jar); answering 82.4 % of them at once bounds the gain at about 7.9 % of the workers, from which the kept layers' cost comes off. That cost is not measured yet: step 4's profile gives the net gain. The bound is far above ADR-011's 1 % line, so the plan goes on to step 2, the patch, on the user's word.
 
+
+## Step 2: the patch
+
+Heatsink: Tick, `DitherKnownBiomeMixin`: an `@Inject` at the head of Puffish's `DitheringBiomeAccess.getBiome` (`method_22393`, the mod's own method, ADR-010), cancellable, that returns the biome every candidate quart holds when they hold one, read through the game's public `BiomeManager.getNoiseBiomeAtQuart`. The logic is `DitherShortcut`: the candidate quarts are the 3 x 3 x 3 around the block's quart (`(x >> 2) - 1` to `(x >> 2) + 1`, the same as step 1's bounds); each thread keeps the layers of its current window of 3 x 3 quart columns, for one biome manager (a generation region makes its own), so a column reads each quart once. Its `Patch` entry holds the method's whole body (the positional random, the three draws, the call to the game's `getBiome`, the return), checked against Biome Dither 1.0.0's jar by `ShapesFitTargetModsTest`. `PatchesMatchMixinsTest` let an injector at a mod's own method's head pass: its place is the start the shape holds, there is no call to find.
+
+C2ME 0.3.0's `natives_math` patches the game's `BiomeManager.getBiome`; the patch does not touch it, and gives the answer any correct `getBiome` gives where the candidates hold one biome.
+
+Tests: `DitherShortcutTest`, against a brute force of every draw and the game's 8 corners on a field of biomes in blocks of 3 to 6 quarts (a biome given exactly where every possible answer is that biome), a column reading each quart of its window once, another manager read again, heights past the kept layers. Seen failing with a planted window one quart column wide, and with a planted window that was never cleared.
+
+## Step 3: parity in game
+
+The probe checks, at the return of Puffish's lookup, the mod's own answer against the biome the candidates hold, in a game without the new patch (`2026-12-14-1957`, Tick with R-16.2 only, nine workers, the compiler on):
+
+`dithered biome lookups 390531118, their candidate quarts of one biome 322149221 (82.5 %); [...] uniform lookups whose answer was checked 322149221, answered another biome 0`
+
+In 322 million lookups the mod gave the biome the patch gives, every time, with Wildcrest's mods (C2ME's native `getBiome` among them).
+
+## Step 4: measured
+
+Two profiled chunks games back to back on the template of 16:33, Tick with R-16.2 before (`2026-12-14-2003`), with this patch after (`2026-12-14-2009`, its log: `patched puffish_biome_dither 1.0.0: Biome Dither's lookups, on each block of the surface, given at once where every quart they can pick from holds one biome`):
+
+| | Biome Dither's lookups | The workers' biome work | Chunks/s under the recording |
+|-|------------------------|-------------------------|------------------------------|
+| Before | 9.6 % of the workers | 17.3 % | 87.3 |
+| After | 4.4 % | 11.6 % | 87.8 |
+
+5.2 points of the workers' time removed, more than five times ADR-011's line. What stayed in the lookups after (`readings/r17-after-split.txt`): the patch's check 2.3 % of the workers, of which its map of layers about 0.8 % (`HashMap.computeIfAbsent` and its hashing); the mod's random and the game's fiddle for the lookups whose quarts differ, 2.1 %. The map was then replaced by an array indexed by the quart's height and cleared by a stamp (`d23ce27`), to measure in one more profiled game.
+
+The generation rate did not move beyond one game's noise (87.3 and 87.8 chunks/s; the reference games spread by about 27 %, R-22): the workers' time freed went to the rest of generation, which other limits than the workers' time bound in this bench.
