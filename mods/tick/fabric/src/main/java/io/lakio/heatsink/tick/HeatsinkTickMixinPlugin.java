@@ -105,7 +105,6 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                                     "GETSTATIC " + INVENTORY_UTIL + ".ALL_SLOTS", "ARETURN"))),
                     "heatsink$frozenSlots",
                     "apoli's item stack links, on each living entity's tick, walk the slot numbers without boxing them"),
-            // The handler returns the seed rotated by the count, then counts one more; the reset sets it to zero.
             // Puffish's own method (ADR-010): a positional random, three draws in [-2, 2] moving the block,
             // then the game's getBiome at the moved block, returned as it is. The answer is therefore one of
             // the quarts around the block, which the patch reads (Heatsink R-17). Read from Puffish's Biome
@@ -124,6 +123,7 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                             "ARETURN"))),
                     "heatsink$knownBiome",
                     "Biome Dither's lookups, on each block of the surface, given at once where every quart they can pick from holds one biome"),
+            // The handler returns the seed rotated by the count, then counts one more; the reset sets it to zero.
             new Patch("BclibFeatureSeedMixin", "bclib", "org.betterx.bclib.mixin.common.ChunkGeneratorMixin",
                     "bclib_updateFeatureSeed", List.of(BCLIB_ROTATION, BCLIB_RESET), "heatsink$perThreadFeatureSeed",
                     "BCLib's feature seeds, in each chunk's decoration, counted per decoration and decorating thread")
