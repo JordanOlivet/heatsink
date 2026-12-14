@@ -37,6 +37,10 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
 
 ## Released
 
+### Tick 0.2.0 — 2026-12-14 (`tick/v0.2.0`)
+
+- [x] R-18 The release of R-16.2, BCLib's feature seed counted per decorating thread (ADR-017): GitHub, Modrinth and CurseForge (ADR-009), as Tick 0.2.0
+
 ### Tick 0.1.1 — 2026-12-08 (`tick/v0.1.1`)
 
 - [x] R-5 apoli's item stack holder update on each living entity's tick, about 3.6 % of Wildcrest's server thread at its spawn
