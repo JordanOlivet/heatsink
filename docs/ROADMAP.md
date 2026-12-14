@@ -22,7 +22,7 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
   - [-] R-17.2 Biolith's climate search, about 8 % of C2ME's workers: dropped, no lever found (it keeps the game's warm start and searches the two nodes Biolith needs; the user, 2026-12-14)
 - [ ] R-19 BCLib's handler on `WorldGenRegion` (`be_alterBlockCheck`), called at each block check during world generation, about 2 % of C2ME's workers with the compiler on (R-12's profiled game): what it repeats, and a Tick patch if it repeats for nothing
 - [ ] R-20 zfastnoise's aquifer (`refreshDistPosIdx`), 3.3 % of C2ME's workers with the compiler on: what it recomputes, read in its jar before any lever
-- [ ] R-21 The other mods' handlers merged into `Entity` and `LivingEntity` (Cobblemon, Ice and Fire, Thermoo, Eternal Starlight), 27 to 31 % of the server thread (`docs/cost-map.md`): a profile handler by handler at the spawn, then Tick patches where one repeats for nothing
+- [~] R-21 The other mods' handlers merged into `Entity` and `LivingEntity` (Cobblemon, Ice and Fire, Thermoo, Eternal Starlight), 27 to 31 % of the server thread (`docs/cost-map.md`): a profile handler by handler at the spawn, then Tick patches where one repeats for nothing
 - [ ] R-9 The bench moves into Heatsink, the instance as a parameter, and Wildcrest calls it; an ADR supersedes ADR-006
 - [ ] R-22 The chunks bench's spread: its reference games ranged from 24.0 to 31.4 chunks/s (about 27 %, R-12), too wide for a small A/B; a fixed area generated to its end, or longer games, measured against that spread
 - [ ] R-10 The benches by resource
