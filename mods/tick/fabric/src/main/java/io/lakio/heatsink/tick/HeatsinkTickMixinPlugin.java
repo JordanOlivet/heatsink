@@ -106,6 +106,24 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                     "heatsink$frozenSlots",
                     "apoli's item stack links, on each living entity's tick, walk the slot numbers without boxing them"),
             // The handler returns the seed rotated by the count, then counts one more; the reset sets it to zero.
+            // Puffish's own method (ADR-010): a positional random, three draws in [-2, 2] moving the block,
+            // then the game's getBiome at the moved block, returned as it is. The answer is therefore one of
+            // the quarts around the block, which the patch reads (Heatsink R-17). Read from Puffish's Biome
+            // Dither 1.0.0 (Wildcrest, 2026-12-14).
+            new Patch("DitherKnownBiomeMixin", "puffish_biome_dither", "net.puffish.biomedithermod.DitheringBiomeAccess",
+                    "method_22393",
+                    List.of(new Shape("method_22393", "(Lnet/minecraft/class_2338;)Lnet/minecraft/class_6880;", List.of(
+                            "ALOAD 0", "GETFIELD net/puffish/biomedithermod/DitheringBiomeAccess.splitter", "ALOAD 1",
+                            "INVOKEINTERFACE net/minecraft/class_6574.method_38419(Lnet/minecraft/class_2338;)Lnet/minecraft/class_5819;",
+                            "ASTORE 2", "ALOAD 0", "ALOAD 1",
+                            "ALOAD 2", "ICONST_5", "INVOKEINTERFACE net/minecraft/class_5819.method_43048(I)I", "ICONST_2", "ISUB",
+                            "ALOAD 2", "ICONST_5", "INVOKEINTERFACE net/minecraft/class_5819.method_43048(I)I", "ICONST_2", "ISUB",
+                            "ALOAD 2", "ICONST_5", "INVOKEINTERFACE net/minecraft/class_5819.method_43048(I)I", "ICONST_2", "ISUB",
+                            "INVOKEVIRTUAL net/minecraft/class_2338.method_10069(III)Lnet/minecraft/class_2338;",
+                            "INVOKESPECIAL net/minecraft/class_4543.method_22393(Lnet/minecraft/class_2338;)Lnet/minecraft/class_6880;",
+                            "ARETURN"))),
+                    "heatsink$knownBiome",
+                    "Biome Dither's lookups, on each block of the surface, given at once where every quart they can pick from holds one biome"),
             new Patch("BclibFeatureSeedMixin", "bclib", "org.betterx.bclib.mixin.common.ChunkGeneratorMixin",
                     "bclib_updateFeatureSeed", List.of(BCLIB_ROTATION, BCLIB_RESET), "heatsink$perThreadFeatureSeed",
                     "BCLib's feature seeds, in each chunk's decoration, counted per decoration and decorating thread")
