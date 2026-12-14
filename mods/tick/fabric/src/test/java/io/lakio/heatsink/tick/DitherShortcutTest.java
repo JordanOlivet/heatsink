@@ -89,6 +89,16 @@ class DitherShortcutTest {
     }
 
     @Test
+    void aHeightPastTheKeptLayersIsReadDirectly() {
+        Field field = new Field(3, 64, 1);
+        DitherShortcut.QuartReader<Field, Integer> farAway = (owner, x, y, z) -> owner.at(x, Math.floorMod(y, 40) - 20, z);
+        assertEquals(Integer.valueOf(field.biomes[field.offset][field.offset][field.offset]),
+                DitherShortcut.knownBiome(field, farAway, 0, 4000, 0));
+        assertEquals(Integer.valueOf(field.biomes[field.offset][field.offset][field.offset]),
+                DitherShortcut.knownBiome(field, farAway, 0, -4000, 0));
+    }
+
+    @Test
     void anotherManagerAtTheSamePlaceIsReadAgain() {
         Field first = new Field(1, 64, 1);
         Field second = new Field(2, 64, 2);

@@ -1,8 +1,7 @@
 package io.lakio.heatsink.tick;
 
 import java.lang.ref.WeakReference;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Arrays;
 import java.util.Objects;
 
 /**
@@ -26,6 +25,8 @@ public final class DitherShortcut {
     }
 
     private static final Object MIXED = new Object();
+    // Quart heights kept per window, from -SPAN / 2: far wider than any dimension's (the overworld's run from -16 to 79).
+    private static final int SPAN = 1024;
     private static final ThreadLocal<Window> WINDOW = ThreadLocal.withInitial(Window::new);
 
     private DitherShortcut() {
@@ -42,12 +43,12 @@ public final class DitherShortcut {
             window.owner = new WeakReference<>(owner);
             window.quartX = quartX;
             window.quartZ = quartZ;
-            window.layers.clear();
+            window.clear();
         }
         int quartY = y >> 2;
         Object biome = null;
         for (int layerY = quartY - 1; layerY <= quartY + 1; layerY++) {
-            Object layer = window.layers.computeIfAbsent(layerY, at -> layer(owner, reader, quartX, at, quartZ));
+            Object layer = window.layer(owner, reader, layerY);
             if (layer == MIXED || biome != null && !biome.equals(layer)) {
                 return null;
             }
@@ -72,10 +73,34 @@ public final class DitherShortcut {
         return first;
     }
 
+    /** A thread's window: its owner and quart column, and the layers read, valid while their stamp is the window's. */
     private static final class Window {
         private WeakReference<Object> owner = new WeakReference<>(null);
         private int quartX;
         private int quartZ;
-        private final Map<Integer, Object> layers = new HashMap<>();
+        private final Object[] layers = new Object[SPAN];
+        private final int[] stamps = new int[SPAN];
+        private int generation = 1;
+
+        /** Forgets every layer: a new stamp, the arrays left as they are. */
+        void clear() {
+            generation++;
+            if (generation == 0) {
+                Arrays.fill(stamps, 0);
+                generation = 1;
+            }
+        }
+
+        <O, B> Object layer(O owner, QuartReader<O, B> reader, int layerY) {
+            int index = layerY + SPAN / 2;
+            if (index < 0 || index >= SPAN) {
+                return DitherShortcut.layer(owner, reader, quartX, layerY, quartZ);
+            }
+            if (stamps[index] != generation) {
+                layers[index] = DitherShortcut.layer(owner, reader, quartX, layerY, quartZ);
+                stamps[index] = generation;
+            }
+            return layers[index];
+        }
     }
 }
