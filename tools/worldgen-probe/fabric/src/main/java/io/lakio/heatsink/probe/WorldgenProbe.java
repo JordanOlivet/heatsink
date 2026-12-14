@@ -81,6 +81,11 @@ public final class WorldgenProbe implements ModInitializer {
         DITHER.record(candidatesOfOneBiome, x, z);
     }
 
+    /** Counts a uniform lookup's answer checked against its candidates' biome (R-17, step 3). */
+    public static void ditherChecked(boolean same) {
+        DITHER.checked(same);
+    }
+
     private static String biomeName(Holder<Biome> biome) {
         return biome.unwrapKey().map(key -> key.location().toString()).orElse("<direct>");
     }

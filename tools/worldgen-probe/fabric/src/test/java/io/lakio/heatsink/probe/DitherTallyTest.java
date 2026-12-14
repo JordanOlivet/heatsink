@@ -35,7 +35,10 @@ class DitherTallyTest {
         tally.record(false, 11, 20);
         tally.record(true, 30, 20);
         // Same column as the thread's previous lookup: the second. Same window of quart columns: the second and the third.
+        tally.checked(true);
+        tally.checked(false);
         assertEquals("worldgen-probe: dithered biome lookups 4, their candidate quarts of one biome 3 (75.0 %);"
-                + " the same column as the thread's previous lookup 1 (25.0 %), the same quart columns 2 (50.0 %)", tally.summary());
+                + " the same column as the thread's previous lookup 1 (25.0 %), the same quart columns 2 (50.0 %);"
+                + " uniform lookups whose answer was checked 2, answered another biome 1", tally.summary());
     }
 }
