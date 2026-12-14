@@ -61,11 +61,10 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                             "IFEQ>RETURN"))),
                     "heatsink$onlyWithTheEffect",
                     "Extra Spell Attributes' dissolution check, on each read of a living entity's health, looks at the effect first"),
-            // The handler lists the owner's ModifyAttribute power types, keeps those whose attribute is this one
-            // (the lambda, by reference) and returns the value as it is when they give no modifier.
             // apoli's handler on Entity.getType: when the type is one of its linked types, it stores the entity
             // in the type and returns the type as it is. Read from apoli 2.12.0-pre.3 (Origins 1.13.0-pre.3,
-            // Wildcrest, 2026-12-15); its apoli$getEntity returns the entity apoli$setEntity stored on the thread.
+            // Wildcrest, 2026-12-15). That its apoli$setEntity stores a weak reference to the entity in a thread
+            // local, which apoli$getEntity reads back, was read in the jar (EntityTypeMixin), not checked here.
             new Patch("ApoliSameEntityMixin", "apoli", "io.github.apace100.apoli.mixin.EntityMixin", "apoli$modifyTypeTag",
                     List.of(new Shape("apoli$modifyTypeTag", "(Lnet/minecraft/class_1299;)Lnet/minecraft/class_1299;", List.of(
                             "ALOAD 1", "INSTANCEOF " + LINKED_TYPE, "IFEQ", "ALOAD 1", "CHECKCAST " + LINKED_TYPE, "ASTORE 2",
@@ -74,6 +73,8 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                             "ALOAD 1", "ARETURN"))),
                     "heatsink$alreadyLinked",
                     "apoli's entity type links, on each Entity.getType, stored again only for another entity"),
+            // The handler lists the owner's ModifyAttribute power types, keeps those whose attribute is this one
+            // (the lambda, by reference) and returns the value as it is when they give no modifier.
             new Patch("ApoliModifyAttributeMixin", "apoli", "io.github.apace100.apoli.mixin.EntityAttributeInstanceMixin",
                     "apoli$modifyAttribute",
                     List.of(new Shape("apoli$modifyAttribute", "(D)D", List.of(

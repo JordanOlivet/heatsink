@@ -62,6 +62,6 @@ public final class ApoliLinkedTypes {
 
     /** The pure rule: the entity the type holds is this very one (by reference, as apoli reads it back). */
     static boolean sameEntity(Object current, Object entity) {
-        return current != null && current == entity;
+        return current == entity;
     }
 }

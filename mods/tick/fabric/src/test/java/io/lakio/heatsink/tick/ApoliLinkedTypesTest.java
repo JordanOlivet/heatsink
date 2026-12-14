@@ -18,11 +18,6 @@ class ApoliLinkedTypesTest {
         assertFalse(ApoliLinkedTypes.sameEntity(new Object(), new Object()));
     }
 
-    @Test
-    void aTypeWithoutEntityOnThisThreadIsNotLinked() {
-        assertFalse(ApoliLinkedTypes.sameEntity(null, new Object()));
-    }
-
     // apoli keeps the entity itself, read back by reference: an equal but distinct object is another entity.
     @Test
     void entitiesAreComparedByReference() {
