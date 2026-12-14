@@ -66,3 +66,27 @@ Everything read points to BCLib's counter, kept in a field of the dimension's ge
 - That BCLib's counter is the whole cause was not shown by removing it: BetterNether and BetterEnd need BCLib, so the test is a patch that makes the counter per call, then two games on nine workers.
 - The probe's dump is read at the server's start; a mod that rebuilt the order later would not show.
 - A runtime error in one dimension's dump stops the dumps of the dimensions after it; it is a development tool, and the error shows in the log.
+
+## R-16.2: BCLib's count per decorating thread
+
+A Tick patch (`BclibFeatureSeedMixin`, `BclibFeatureSeeds`), through MixinSquared into BCLib's handler `bclib_updateFeatureSeed` merged in `ChunkGenerator`: the seed is rotated by a count of the decorating thread's current decoration, known by its generator and decoration seed, which starts again when either changes. A chunk is decorated once, and two chunks of a dimension have two decoration seeds, so each decoration gets what BCLib gives it on one thread; BCLib's own reset handler, which still runs, is checked as the second shape the patch relies on.
+
+A first design had a second mixin in BCLib's reset handler; its handler takes the game's types, which `PatchesMatchMixinsTest` compares in two namings, so the count keyed on the decoration replaced it.
+
+The first game with the patch logged `the patch's injector did not land in bclib_updateFeatureSeed`. A game run with Mixin's class export showed why: Mixin merges BCLib's handler as `modify$cfd000$bclib$updateFeatureSeed`, the name's own `bclib_` prefix dropped, and the injector was there, called from it. The plugin's check looked for a name ending in `$bclib_updateFeatureSeed`; it now also takes the name without its mod id prefix (`HandlerCallsInjectorTest.aMergedHandlerWhoseModIdPrefixMixinDroppedIsPatched`, which failed before the fix). apoli's handler `apoli$modifyAttribute` passed only because its prefix and the mod id segment read alike. The next game logged `patched bclib 21.0.13: BCLib's feature seeds, in each chunk's decoration, counted per decoration and decorating thread`.
+
+Two chunks games on nine workers, the compiler on, with the patch (`2026-12-14-0117`, whose injector had landed though the log said otherwise, and `2026-12-14-0136`), on the template of 01:17:
+
+| | Blocks differing a compared chunk | Identical chunks |
+|-|-----------------------------------|------------------|
+| Nine workers, without the patch (`2026-12-13-2325`, `2331`) | about 8070 | 2 of 14669 |
+| Nine workers, with the patch | about 385 | 2950 of 15058 |
+| One worker, without the patch (`2339`, `2344`) | about 77 | 1372 of 2155 |
+
+The stone blobs and most ores keep their place (tuff 0.998, andesite 0.992, iron ore 0.997, Mekanism's 0.98 to 1.00); what still moves is mostly trees (oak leaves 0.63), sculk (0.68) and coal ore (0.93), in clusters of chunks. 85.6 and 87.2 chunks/s, as without the patch. One biome cell and 7 chunks' structure starts differ.
+
+So BCLib's shared count made about 95 % of the difference; the rest comes from another order effect of decorating in parallel (features that reach into neighbouring chunks, placed in the order the workers get to them), which one worker also removes.
+
+Tests: `BclibFeatureSeedsTest` (one decoration, the next chunk's, another dimension's chunk with the same seed, two threads interleaved feature by feature) saw a planted shared count fail the two-thread test; `ShapesFitTargetModsTest` held both shapes against BCLib 21.0.13's jar (`HEATSINK_MODS_DIR`, not skipped).
+
+Not verified: why trees and sculk still move on nine workers; whether the patch is in the right mod: it fixes another mod's code, as Tick does, but it removes no repeated work, which is Tick's promise (ADR-015). Proposed to the user.
