@@ -1,4 +1,4 @@
-**Heatsink: Tick** takes off the server tick work that other mods repeat for nothing. Each fix was found by profiling a large Fabric modpack (over 500 mods), targets one mod, and was measured before and after.
+**Heatsink: Tick** takes off the server tick work that other mods repeat for nothing, and fixes what a performance mod breaks in another mod. Each fix was found in a large Fabric modpack (over 500 mods), targets one mod, and was measured before and after.
 
 Fabric · Minecraft 1.21.1 · server, and single player
 
@@ -10,6 +10,12 @@ Fabric · Minecraft 1.21.1 · server, and single player
 
 The targeted mods give the same values as before. A creature with a power that does change an attribute costs a little more than before for that attribute; every other one, less.
 
+## Fixed under a performance mod
+
+- **BCLib** (BetterEnd, BetterNether): BCLib reseeds each feature a chunk's decoration places with a count kept in one place for the whole dimension. With C2ME, which decorates several chunks at once, the chunks share that count, so the same seed gives different ores, trees and plants at each launch. Heatsink: Tick keeps a count for each chunk being decorated: every chunk gets the seeds BCLib gives it without C2ME. In the modpack, with C2ME's nine workers, two launches of the same seed differed by about 8,070 blocks a chunk, and by about 385 with Heatsink: Tick (what still differs comes from other effects of decorating in parallel); chunk generation runs as fast as before.
+
+New chunks then decorate as BCLib decorates them without C2ME: in a world made before, chunks already generated stay as they are.
+
 ## Measured
 
 In the modpack where they were found, in single player with Heatsink: Render installed in both cases, at a spawn with about 185 entities around: Extra Spell Attributes' health check took 5.4 % of the server thread, 1.0 % with Heatsink: Tick; apoli's attribute check 5.3 %, 1.1 % with it. The server's tick there fell from 23.7 ms to 20.5 ms in one game, and to 21.4 and 21.7 ms in two rounds of a second one (its third round had a 42 ms spike): 8 to 13 %. Places with fewer entities showed no measurable gain. apoli's slot walk took 3.0 % of the server thread over the whole test, 2.1 % with Heatsink: Tick 0.1.1. Expect the gain to depend on your pack.
@@ -18,11 +24,11 @@ In the modpack where they were found, in single player with Heatsink: Render ins
 
 - A fix applies only when its mod is installed and its code still has the shape the fix needs. Otherwise the fix is skipped, the log says why, and the game runs as it would without Heatsink.
 - Each fix that applies writes one line to the log: `patched <mod> <version>: ...`.
-- Without Extra Spell Attributes or Origins, Heatsink: Tick does nothing.
+- Without Extra Spell Attributes, Origins or BCLib, Heatsink: Tick does nothing.
 
 ## Compatibility
 
-Tested with Extra Spell Attributes 1.6.0 and Origins 1.13.0-pre.3 (apoli 2.12.0-pre.3), on Fabric Loader 0.20.1, in single player: in the modpack, and in a game with only those mods and their requirements.
+Tested with Extra Spell Attributes 1.6.0 and Origins 1.13.0-pre.3 (apoli 2.12.0-pre.3), on Fabric Loader 0.20.1, in single player: in the modpack, and in a game with only those mods and their requirements. BCLib's fix: with BCLib 21.0.13 and C2ME 0.3.0+alpha.0.362, in the modpack.
 
 ## Packs
 
