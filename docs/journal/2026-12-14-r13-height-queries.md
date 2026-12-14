@@ -20,11 +20,22 @@ About 1.5 queries a chunk generated: each is asked once in most cases. A cache o
 
 The probe's own mixin checks no other mod's patch of the two methods: none of Wildcrest's jars names `getBaseHeight` or `getBaseColumn` in a mixin map, apart from DesignerRaid on its own generator and Medieval Buildings (End) as a caller.
 
+## The measure again, after the review
+
+The review found the share counted too low. `getBaseHeight` depends on the heightmap's block predicate, which several heightmaps share (`WORLD_SURFACE` and `WORLD_SURFACE_WG`, `OCEAN_FLOOR` and `OCEAN_FLOOR_WG`), not on its name, so one answer was counted under two keys. A whole column holds every height of it. And a height and a column cost differently. The tally now keys a height by its predicate, counts each kind apart, and counts the queries of a column already asked, whatever their kind.
+
+On the template made again after Wildcrest's level tags (`2026-12-14-1247`, 88.5 chunks/s, nine workers, the compiler and R-16.2's jar):
+
+`worldgen-probe: height and column queries 31430, repeated 3882 (12.4 %); heights 21666, repeated 3333 (15.4 %); columns 9764, repeated 549 (5.6 %); asked again of a column already asked, whatever the kind, 4338 (13.8 %)`
+
+Weighted by each kind's share of the workers (R-12's profile: heights 6.0 %, columns 3.3 %), a cache of the answers would remove about 0.9 % + 0.2 %, 1.1 % of the workers. A cache of whole columns, serving the heights too, at most 13.8 % of the 9.3 %, about 1.3 %; but a height query stops at its first matching block, and a column fills the whole height, so the heights it would serve would cost more to fill first.
+
 ## Conclusion
 
-Keeping the queries' answers would remove about 1 % of the workers. What the queries cost is computing a column's density at all, once per question; a lever there is not a narrow patch. Proposed to the user: drop R-13, or keep it for a deeper lever. The probe's query tally stays, for the next measure.
+Keeping the queries' answers would remove about 1.1 % of the workers, before the cost of the cache itself: at ADR-011's line for a narrow patch, not worth a new mod. Another lever is narrow too: each query builds a `NoiseChunk` for its column, which rebuilds the density function tree (`mapAll`), 1.7 % of the workers with the compiler (R-12's profile); a query that reused a tree already wrapped for its generator would save that much, whether the query repeats or not. Proposed to the user: R-13 aimed at that reuse (about 1.7 %), or dropped. The probe's query tally stays, for the next measure.
 
 ## Not verified
 
-- Two games of one bench: the share asked again may move with where Chunky generates (more or fewer structures).
+- Three games of one bench: the share asked again may move with where Chunky generates (more or fewer structures).
+- The cost of a cache read and write by nine workers was not measured, nor the tree reuse's gain.
 - The counts take the generator and the random state by their identity hash; two objects sharing one would merge their queries, which would raise the share counted, not lower it.
