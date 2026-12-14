@@ -33,6 +33,20 @@ class CellTallyTest {
                 + " of 16: 0 (0.0 %), of 256: 1 (5.6 %), unbounded: 1 (5.6 %); on any thread: 1 (5.6 %)", tally.summary());
     }
 
+    // In order of use, not of arrival: a cell asked again goes back to the front of a cache of 16.
+    @Test
+    void aCellAskedAgainStaysInTheCacheOf16() {
+        CellTally tally = new CellTally();
+        for (int x = 0; x < 16; x++) {
+            tally.record(cell(x, 0));
+        }
+        tally.record(cell(0, 0));
+        tally.record(cell(16, 0));
+        tally.record(cell(0, 0));
+        assertEquals("worldgen-probe: cells of the queries 19, found on the same thread with a cache of 1: 0 (0.0 %),"
+                + " of 16: 2 (10.5 %), of 256: 2 (10.5 %), unbounded: 2 (10.5 %); on any thread: 2 (10.5 %)", tally.summary());
+    }
+
     @Test
     void aCellBuiltOnAnotherThreadIsNotFoundOnThisOne() throws InterruptedException {
         CellTally tally = new CellTally();
