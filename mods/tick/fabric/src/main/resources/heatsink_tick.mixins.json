@@ -7,6 +7,7 @@
     "mixins": [
         "ApoliInventorySlotsMixin",
         "ApoliModifyAttributeMixin",
+        "ApoliSameEntityMixin",
         "BclibFeatureSeedMixin",
         "DitherKnownBiomeMixin",
         "EsaHealthDissolutionMixin"

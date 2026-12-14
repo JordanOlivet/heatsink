@@ -28,6 +28,7 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
 
     private static final String LIVING = "net/minecraft/class_1309";
     private static final String APOLI_MIXIN = "io/github/apace100/apoli/mixin/EntityAttributeInstanceMixin";
+    private static final String LINKED_TYPE = "io/github/apace100/apoli/access/EntityLinkedType";
     private static final String ATTRIBUTE_POWER = "io/github/apace100/apoli/power/type/ModifyAttributePowerType";
     private static final String INVENTORY_UTIL = "io/github/apace100/apoli/util/InventoryUtil";
     private static final String INT_SET = "it/unimi/dsi/fastutil/ints/IntSet";
@@ -62,6 +63,17 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                     "Extra Spell Attributes' dissolution check, on each read of a living entity's health, looks at the effect first"),
             // The handler lists the owner's ModifyAttribute power types, keeps those whose attribute is this one
             // (the lambda, by reference) and returns the value as it is when they give no modifier.
+            // apoli's handler on Entity.getType: when the type is one of its linked types, it stores the entity
+            // in the type and returns the type as it is. Read from apoli 2.12.0-pre.3 (Origins 1.13.0-pre.3,
+            // Wildcrest, 2026-12-15); its apoli$getEntity returns the entity apoli$setEntity stored on the thread.
+            new Patch("ApoliSameEntityMixin", "apoli", "io.github.apace100.apoli.mixin.EntityMixin", "apoli$modifyTypeTag",
+                    List.of(new Shape("apoli$modifyTypeTag", "(Lnet/minecraft/class_1299;)Lnet/minecraft/class_1299;", List.of(
+                            "ALOAD 1", "INSTANCEOF " + LINKED_TYPE, "IFEQ", "ALOAD 1", "CHECKCAST " + LINKED_TYPE, "ASTORE 2",
+                            "ALOAD 2", "ALOAD 0", "CHECKCAST net/minecraft/class_1297",
+                            "INVOKEINTERFACE " + LINKED_TYPE + ".apoli$setEntity(Lnet/minecraft/class_1297;)V",
+                            "ALOAD 1", "ARETURN"))),
+                    "heatsink$alreadyLinked",
+                    "apoli's entity type links, on each Entity.getType, stored again only for another entity"),
             new Patch("ApoliModifyAttributeMixin", "apoli", "io.github.apace100.apoli.mixin.EntityAttributeInstanceMixin",
                     "apoli$modifyAttribute",
                     List.of(new Shape("apoli$modifyAttribute", "(D)D", List.of(
