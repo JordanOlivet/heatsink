@@ -21,6 +21,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "net.puffish.biomedithermod.DitheringBiomeAccess", remap = false)
 abstract class DitheringBiomeAccessMixin {
 
+    // The biome the candidates hold, from the head to the return of one lookup on this thread, or null.
+    private static final ThreadLocal<Holder<Biome>> heatsinkProbe$expected = new ThreadLocal<>();
+
     @Inject(method = "method_22393(Lnet/minecraft/class_2338;)Lnet/minecraft/class_6880;", at = @At("HEAD"), require = 0, remap = false)
     private void heatsinkProbe$countDither(BlockPos pos, CallbackInfoReturnable<Holder<Biome>> answer) {
         BiomeManager.NoiseBiomeSource source = ((BiomeManagerAccessor) (Object) this).heatsinkProbe$getNoiseBiomeSource();
@@ -39,5 +42,15 @@ abstract class DitheringBiomeAccessMixin {
             }
         }
         WorldgenProbe.dither(oneBiome, pos.getX(), pos.getZ());
+        heatsinkProbe$expected.set(oneBiome ? first : null);
+    }
+
+    /** Where the candidates hold one biome, the mod's answer must be it (R-17, step 3): any other is counted. */
+    @Inject(method = "method_22393(Lnet/minecraft/class_2338;)Lnet/minecraft/class_6880;", at = @At("RETURN"), require = 0, remap = false)
+    private void heatsinkProbe$checkDither(BlockPos pos, CallbackInfoReturnable<Holder<Biome>> answer) {
+        Holder<Biome> expected = heatsinkProbe$expected.get();
+        if (expected != null) {
+            WorldgenProbe.ditherChecked(expected.equals(answer.getReturnValue()));
+        }
     }
 }

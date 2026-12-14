@@ -17,6 +17,8 @@ public final class DitherTally {
     private final AtomicLong uniform = new AtomicLong();
     private final AtomicLong sameColumn = new AtomicLong();
     private final AtomicLong sameWindow = new AtomicLong();
+    private final AtomicLong checked = new AtomicLong();
+    private final AtomicLong differing = new AtomicLong();
     private final ThreadLocal<long[]> previous = ThreadLocal.withInitial(() -> new long[] {Long.MIN_VALUE, Long.MIN_VALUE});
 
     /** The lowest quart a block coordinate's lookup can read. */
@@ -48,12 +50,22 @@ public final class DitherTally {
         last[1] = window;
     }
 
+    /** Counts a uniform lookup whose answer was compared with the biome its candidates hold. */
+    public void checked(boolean same) {
+        checked.incrementAndGet();
+        if (!same) {
+            differing.incrementAndGet();
+        }
+    }
+
     /** The counts at one moment; the workers may still add between two of them, a lookup or two at most. */
     public String summary() {
         long count = total.get();
         return String.format(Locale.ROOT, "worldgen-probe: dithered biome lookups %d, their candidate quarts of one biome %s;"
-                        + " the same column as the thread's previous lookup %s, the same quart columns %s",
-                count, part(count, uniform.get()), part(count, sameColumn.get()), part(count, sameWindow.get()));
+                        + " the same column as the thread's previous lookup %s, the same quart columns %s;"
+                        + " uniform lookups whose answer was checked %d, answered another biome %d",
+                count, part(count, uniform.get()), part(count, sameColumn.get()), part(count, sameWindow.get()),
+                checked.get(), differing.get());
     }
 
     private static String part(long count, long part) {
