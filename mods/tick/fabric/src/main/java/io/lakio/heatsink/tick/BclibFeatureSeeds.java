@@ -12,7 +12,9 @@ import java.lang.ref.WeakReference;
  * <p>Here each thread counts its current decoration, known by its generator and decoration seed: a call
  * with another of either starts a new count. A chunk is decorated once, and two chunks of one dimension do
  * not share a decoration seed (it mixes the world seed with the chunk's coordinates), so each decoration
- * gets what BCLib gives it on one thread.
+ * gets what BCLib gives it on one thread. Two cases differ from BCLib on one thread, both rare and both the
+ * same at every launch: one chunk decorated twice in a row on a thread goes on counting where BCLib starts
+ * again, and a decoration within another starts the outer one again after it, where BCLib goes on.
  */
 public final class BclibFeatureSeeds {
 

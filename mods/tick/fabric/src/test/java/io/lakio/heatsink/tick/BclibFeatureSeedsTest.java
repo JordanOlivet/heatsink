@@ -10,8 +10,9 @@ import org.junit.jupiter.api.Test;
 class BclibFeatureSeedsTest {
 
     private static final long SEED = 0x1234_5678_9ABC_DEF0L;
-    private static final Object OVERWORLD = new Object();
-    private static final Object NETHER = new Object();
+    // Each test its own generators: the count lives in the test thread, which the tests share.
+    private final Object overworld = new Object();
+    private final Object nether = new Object();
 
     /** What BCLib 21.0.13 gives one decoration on one thread: its seed rotated by 0, 1, 2... as its features come. */
     private static List<Long> bclibAlone(long seed, int features) {
@@ -32,19 +33,27 @@ class BclibFeatureSeedsTest {
 
     @Test
     void oneDecorationGetsWhatBclibGivesOnOneThread() {
-        assertEquals(bclibAlone(SEED, 5), decorate(OVERWORLD, SEED, 5));
+        assertEquals(bclibAlone(SEED, 5), decorate(overworld, SEED, 5));
     }
 
     @Test
     void theNextChunksDecorationStartsAgainFromZero() {
-        decorate(OVERWORLD, SEED, 7);
-        assertEquals(bclibAlone(SEED + 1, 3), decorate(OVERWORLD, SEED + 1, 3));
+        decorate(overworld, SEED, 7);
+        assertEquals(bclibAlone(SEED + 1, 3), decorate(overworld, SEED + 1, 3));
     }
 
     @Test
     void anotherDimensionsChunkWithTheSameSeedStartsAgain() {
-        decorate(OVERWORLD, SEED, 7);
-        assertEquals(bclibAlone(SEED, 3), decorate(NETHER, SEED, 3));
+        decorate(overworld, SEED, 7);
+        assertEquals(bclibAlone(SEED, 3), decorate(nether, SEED, 3));
+    }
+
+    // A limit of the key: BCLib restarts at zero when one chunk is decorated twice in a row on a thread; the
+    // count here goes on, as it cannot tell the two decorations apart. A chunk is decorated once.
+    @Test
+    void theSameChunkDecoratedTwiceInARowGoesOnCounting() {
+        decorate(overworld, SEED, 3);
+        assertEquals(bclibAlone(SEED, 5).subList(3, 5), decorate(overworld, SEED, 2));
     }
 
     @Test
@@ -61,7 +70,7 @@ class BclibFeatureSeedsTest {
                     // Feature by feature in step, as two chunks decorated at once interleave.
                     for (int index = 0; index < 200; index++) {
                         step.await();
-                        seeds.add(BclibFeatureSeeds.next(OVERWORLD, seed));
+                        seeds.add(BclibFeatureSeeds.next(overworld, seed));
                     }
                 } catch (Exception interrupted) {
                     throw new IllegalStateException(interrupted);
