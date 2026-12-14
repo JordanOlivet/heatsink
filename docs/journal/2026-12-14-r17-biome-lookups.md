@@ -79,3 +79,5 @@ Left as it is: no game checked the patched lookups' own answers, because the pro
 ## Where R-17 stands
 
 The Biome Dither patch is done, verified in game (parity over 322 million lookups, 6.4 points of the workers removed). Its release is Tick's next MINOR, 0.3.0 by ADR-009, on the user's word. Biolith's climate search (7.6 to 8.1 % of the workers in these games) has no narrow lever found: it keeps a warm start and searches for two nodes (the lookups read, at the top of this journal); it stays under R-17, to be read again or dropped on the user's word. TerraBlender's search was not seen apart in these profiles.
+
+Closed on the user's word (2026-12-14): with no lever found for Biolith's climate search, R-17.2 is dropped and R-17 is done with R-17.1.
