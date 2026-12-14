@@ -190,8 +190,20 @@ class PatchesMatchMixinsTest {
             Type handler = Type.getMethodType(patch.handlerDescriptor());
             Type injector = Type.getMethodType(injectorOf(mixinClass(patch.mixin()), patch).desc);
 
-            assertEquals(List.of(handler.getArgumentTypes()),
-                    List.of(injector.getArgumentTypes()).subList(0, handler.getArgumentTypes().length), patch.mixin());
+            assertEquals(List.of(handler.getArgumentTypes()).stream().map(PatchesMatchMixinsTest::naming).toList(),
+                    List.of(injector.getArgumentTypes()).subList(0, handler.getArgumentTypes().length).stream()
+                            .map(PatchesMatchMixinsTest::naming).toList(), patch.mixin());
         }
+    }
+
+    /**
+     * A parameter type as both namings agree on it: a shape names Minecraft's classes as the targeted mod ships
+     * them (intermediary, {@code net/minecraft/class_1299}), the compiled mixin by Mojang's names
+     * ({@code net/minecraft/world/entity/EntityType}); the test has no mapping between them, so a Minecraft
+     * class reads as one, and every other type as itself.
+     */
+    private static String naming(Type type) {
+        return type.getSort() == Type.OBJECT && type.getInternalName().startsWith("net/minecraft/") ? "a Minecraft class"
+                : type.getDescriptor();
     }
 }
