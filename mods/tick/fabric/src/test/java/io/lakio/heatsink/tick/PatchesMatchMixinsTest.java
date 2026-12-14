@@ -132,10 +132,14 @@ class PatchesMatchMixinsTest {
                 assertEquals(List.of(patch.handler() + patch.handlerDescriptor()), value(injection, "method"), patch.mixin());
                 // The call the injector targets is one the checked shape holds: "Lowner;nameDesc" as a call token's tail.
                 // One @At for @Redirect, a list of them for the injectors that take several.
+                // An injector at the method's head has no call: its place is the start the shape holds.
                 Object at = value(injection, "at");
-                String target = (String) value((AnnotationNode) (at instanceof List<?> list ? list.get(0) : at), "target");
-                String call = target.substring(1).replaceFirst(";", ".");
-                assertTrue(patch.shapes().get(0).start().stream().anyMatch(token -> token.endsWith(" " + call)), patch.mixin() + ": " + call);
+                AnnotationNode place = (AnnotationNode) (at instanceof List<?> list ? list.get(0) : at);
+                if (!"HEAD".equals(value(place, "value"))) {
+                    String target = (String) value(place, "target");
+                    String call = target.substring(1).replaceFirst(";", ".");
+                    assertTrue(patch.shapes().get(0).start().stream().anyMatch(token -> token.endsWith(" " + call)), patch.mixin() + ": " + call);
+                }
             }
         }
     }
