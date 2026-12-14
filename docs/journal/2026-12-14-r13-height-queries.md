@@ -42,6 +42,10 @@ The user aimed R-13 at the tree reuse (2026-12-14); the roadmap's line says so. 
 
 R-16.2's patch of BCLib went into Tick (pull request 11, merged). It removes no repeated work, which ADR-015 had as Tick's promise. The user chose, on 2026-12-14, to keep it there and write the rule: ADR-017, Tick also fixes another mod's code that a performance mod breaks; its store page says it from the release that ships the first such fix.
 
+## Commits
+
+On `main` (pull request 12): `51a81ff` the probe's query tally, `3fea30e` the second game's tally, `bd80cc1` the tally keyed by predicate and counted per kind, `704e352` the corrected measure and the tree reuse lever, `b0248ef` R-13 aimed at the tree reuse and ADR-017, `3ea3db6` the review's corrections to both.
+
 ## Not verified
 
 - Three games of one bench: the share asked again may move with where Chunky generates (more or fewer structures).
