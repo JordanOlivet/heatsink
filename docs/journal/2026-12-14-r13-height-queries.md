@@ -60,6 +60,14 @@ Steps, each stopping when its result says no:
 
 Risks: the six mods' state in `NoiseChunk` (step 2 may end it); the cache's own cost under nine workers (per-thread, so no lock); the memory of 256 kept `NoiseChunk`s per thread (to measure in step 1's game, with the cache sizes).
 
+## Step 1: the share of queries whose cell was built before
+
+The probe tallies each query's cell (the generator, the random state, the cell's origin from the generator's cell width, the level's height range), and whether the same thread built it before, with caches of 1, 16 and 256 cells kept in order of use, unbounded, and on any thread (`CellTally`, its tests seen failing with a planted cache that kept nothing). One chunks game on nine workers, the compiler and R-16.2's jar on, the template of 13:58 placed by the new fingerprint (`2026-12-14-1606`, 76.8 chunks/s under the probe):
+
+`cells of the queries 28445, found on the same thread with a cache of 1: 2769 (9.7 %), of 16: 5400 (19.0 %), of 256: 5541 (19.5 %), unbounded: 5557 (19.5 %); on any thread: 6473 (22.8 %)`
+
+A per-thread cache of `NoiseChunk`s would serve about 19.5 % of the queries, whatever its size past 16 cells; shared between the threads, 22.8 %. About 1.7 % times 19.5 %: some 0.3 % of the workers, far under ADR-011's 1 % line. The plan stops at its first step, as it said it would. B, a `NoiseChunk` moved to another cell, stays not proposed (a rewrite under six mods, and R-3's level first). Proposed to the user: drop R-13; what the height and column queries cost is the density computed for each column, which no narrow patch in reach removes.
+
 ## Commits
 
 On `main` (pull request 12): `51a81ff` the probe's query tally, `3fea30e` the second game's tally, `bd80cc1` the tally keyed by predicate and counted per kind, `704e352` the corrected measure and the tree reuse lever, `b0248ef` R-13 aimed at the tree reuse and ADR-017, `3ea3db6` the review's corrections to both.
