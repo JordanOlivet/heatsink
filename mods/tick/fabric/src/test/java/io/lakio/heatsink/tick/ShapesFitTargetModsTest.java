@@ -61,9 +61,15 @@ class ShapesFitTargetModsTest {
     void eachPatchFitsTheTargetedModsJars() throws IOException {
         String folder = System.getenv("HEATSINK_MODS_DIR");
         assumeTrue(folder != null && Files.isDirectory(Path.of(folder)), "HEATSINK_MODS_DIR names no folder");
+        // A pack without one targeted mod still has every other patch checked; none found skips the test.
+        int checked = 0;
         for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
             ClassNode handlerClass = find(Path.of(folder), patch.foreignMixin());
-            assumeTrue(handlerClass != null, patch.foreignMixin() + " is not in " + folder);
+            if (handlerClass == null) {
+                System.out.println(patch.mixin() + ": " + patch.foreignMixin() + " is not in " + folder + ", not checked");
+                continue;
+            }
+            checked++;
             List<String> found = new ArrayList<>();
             for (Shape shape : patch.shapes()) {
                 for (MethodNode method : handlerClass.methods) {
@@ -74,5 +80,6 @@ class ShapesFitTargetModsTest {
             }
             assertTrue(patch.fits(handlerClass), patch.mixin() + " does not fit; the methods read: " + found);
         }
+        assumeTrue(checked > 0, "none of the targeted mods is in " + folder);
     }
 }
