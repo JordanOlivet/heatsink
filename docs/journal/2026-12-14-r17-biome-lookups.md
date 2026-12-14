@@ -23,3 +23,14 @@ Goal: Puffish's dithered lookup answered at once where the quarts it can pick fr
 4. Measure: a profiled chunks game before and after, the share of `getBiome`'s work removed, the rate; then the release, as Tick's next MINOR.
 
 Risks: the uniform share may be lower where many small biomes meet (the pack has many); the check's reads cost more than the fiddle saves if they are not kept per column; another mod that patches `BiomeManager.getBiome` (to read in the jars at step 2).
+
+## Step 1: how many lookups have their quarts of one biome
+
+The probe (`DitherTally`, a mixin at the head of Puffish's `DitheringBiomeAccess.getBiome`, named in the game's intermediary names and applied only with the mod) reads the noise biomes of every quart a lookup can pick from, through the game's `BiomeManager`, and counts those all of one biome, and whether a thread's lookups follow each other in one column or one window of quart columns. Its candidate bounds are tested against every draw (`DitherTally.lowQuart`, `highQuart`, from x - 4 >> 2 to (x >> 2) + 1), seen failing with a planted bound one block off. One chunks game on nine workers, the compiler and R-16.2's jar on, the template of 16:33 (`2026-12-14-1736`, 75.6 chunks/s under the probe):
+
+`dithered biome lookups 399700944, their candidate quarts of one biome 329409481 (82.4 %); the same column as the thread's previous lookup 396059600 (99.1 %), the same quart columns 398790608 (99.8 %)`
+
+About 400 million lookups in four minutes of generation: the surface rules ask the biome of almost every block of every column. 82.4 % of them have their answer known before the mod's random and the game's fiddle. And a thread's lookups stay in one column 99.1 % of the time, in one window of 3 x 3 quart columns 99.8 %: a check that keeps the window's quart layers while the rules walk down a column reads each quart about once per column, not 27 times per lookup.
+
+The lookups take 9.6 % of the workers (R-12's profile); answering 82.4 % of them at once would remove most of it, minus the kept layers' cost: well above ADR-011's 1 % line. The plan goes on to step 2, the patch, on the user's word.
+
