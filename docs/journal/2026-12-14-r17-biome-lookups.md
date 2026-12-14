@@ -39,7 +39,7 @@ The lookups took 9.6 % of the workers in R-12's profiled game (without R-16.2's 
 
 Heatsink: Tick, `DitherKnownBiomeMixin`: an `@Inject` at the head of Puffish's `DitheringBiomeAccess.getBiome` (`method_22393`, the mod's own method, ADR-010), cancellable, that returns the biome every candidate quart holds when they hold one, read through the game's public `BiomeManager.getNoiseBiomeAtQuart`. The logic is `DitherShortcut`: the candidate quarts are the 3 x 3 x 3 around the block's quart (`(x >> 2) - 1` to `(x >> 2) + 1`, the same as step 1's bounds); each thread keeps the layers of its current window of 3 x 3 quart columns, for one biome manager (a generation region makes its own), so a column reads each quart once. Its `Patch` entry holds the method's whole body (the positional random, the three draws, the call to the game's `getBiome`, the return), checked against Biome Dither 1.0.0's jar by `ShapesFitTargetModsTest`. `PatchesMatchMixinsTest` let an injector at a mod's own method's head pass: its place is the start the shape holds, there is no call to find.
 
-C2ME 0.3.0's `natives_math` patches the game's `BiomeManager.getBiome`; the patch does not touch it, and gives the answer any correct `getBiome` gives where the candidates hold one biome.
+C2ME 0.3.0's `natives_math` patches the game's `BiomeManager.getBiome`; the patch does not touch it, and gives the answer any correct `getBiome` gives where the candidates hold one biome. A known limit: the patch's parity rests on the game's `getBiome` answering one of the 8 quarts around the moved block, which its `Patch` cannot check (a shape reads the class as shipped, before other mods' mixins). In Wildcrest's 540 jars, nested ones included, only C2ME's `MixinBiomeAccess` patches it: it replaces the method, still picks one of the 8 corners `((p - 2) >> 2) + {0, 1}` and reads it from the same source (read in its bytecode by the review).
 
 Tests: `DitherShortcutTest`, against a brute force of every draw and the game's 8 corners on a field of biomes in blocks of 3 to 6 quarts (a biome given exactly where every possible answer is that biome), a column reading each quart of its window once, another manager read again, heights past the kept layers. Seen failing with a planted window one quart column wide, and with a planted window that was never cleared.
 
@@ -63,3 +63,14 @@ Two profiled chunks games back to back on the template of 16:33, Tick with R-16.
 5.2 points of the workers' time removed, more than five times ADR-011's line. What stayed in the lookups after (`readings/r17-after-split.txt`): the patch's check 2.3 % of the workers, of which its map of layers about 0.8 % (`HashMap.computeIfAbsent` and its hashing); the mod's random and the game's fiddle for the lookups whose quarts differ, 2.1 %. The map was then replaced by an array indexed by the quart's height and cleared by a stamp (`d23ce27`), to measure in one more profiled game.
 
 The generation rate did not move beyond one game's noise (87.3 and 87.8 chunks/s; the reference games spread by about 27 %, R-22): the workers' time freed went to the rest of generation, which other limits than the workers' time bound in this bench.
+
+## Review
+
+An agent without the session's context reviewed the diff: no defect in the answer, the bounds (negative coordinates included), the holders' equality, the window's life (Puffish makes a `DitheringBiomeAccess` per `buildSurface` call, its source final), the threads or the shape (its 25 tokens match `method_22393`'s bytecode). Fixed after it, each test seen failing first (a planted identity comparison, a planted far height dropped, and the old code's exception):
+
+- a quart without a noise biome no longer throws in a worker: the lookup is left to the mod, with one warning;
+- the window lets the last manager's biomes go when another manager comes, and makes its weak reference only then;
+- the tests of heights past the kept layers read two biomes, and holders are compared by equality with distinct equal objects;
+- the plugin's BCLib comment is back above its entry.
+
+Left as it is: no game checked the patched lookups' own answers, because the probe's check at the return does not run where the patch returns at the head. The game without the patch (step 3) shows the answer is the uniform biome; the patch's own logic is held by `DitherShortcutTest`, against a brute force of every draw.

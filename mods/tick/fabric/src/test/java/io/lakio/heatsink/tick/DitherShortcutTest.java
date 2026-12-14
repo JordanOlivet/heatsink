@@ -90,12 +90,27 @@ class DitherShortcutTest {
 
     @Test
     void aHeightPastTheKeptLayersIsReadDirectly() {
-        Field field = new Field(3, 64, 1);
-        DitherShortcut.QuartReader<Field, Integer> farAway = (owner, x, y, z) -> owner.at(x, Math.floorMod(y, 40) - 20, z);
-        assertEquals(Integer.valueOf(field.biomes[field.offset][field.offset][field.offset]),
-                DitherShortcut.knownBiome(field, farAway, 0, 4000, 0));
-        assertEquals(Integer.valueOf(field.biomes[field.offset][field.offset][field.offset]),
-                DitherShortcut.knownBiome(field, farAway, 0, -4000, 0));
+        // One quart layer of another biome, far above and far below the kept layers.
+        DitherShortcut.QuartReader<Object, String> banded = (owner, x, y, z) -> Math.abs(y) == 1000 ? "peaks" : "plains";
+        Object owner = new Object();
+        assertEquals(null, DitherShortcut.knownBiome(owner, banded, 0, 4003, 0));
+        assertEquals("plains", DitherShortcut.knownBiome(owner, banded, 0, 4012, 0));
+        assertEquals(null, DitherShortcut.knownBiome(owner, banded, 0, -3997, 0));
+        assertEquals("plains", DitherShortcut.knownBiome(owner, banded, 0, -3988, 0));
+    }
+
+    @Test
+    void biomesAreComparedByTheirEquality() {
+        // Distinct objects that are equal, as two holders of one biome may be.
+        DitherShortcut.QuartReader<Object, String> copies = (owner, x, y, z) -> new String("plains");
+        assertEquals("plains", DitherShortcut.knownBiome(new Object(), copies, 5, 64, 5));
+    }
+
+    @Test
+    void aQuartWithoutABiomeLeavesTheLookupToTheMod() {
+        DitherShortcut.QuartReader<Object, String> holed = (owner, x, y, z) -> x == 2 && y == 16 && z == 2 ? null : "plains";
+        assertEquals(null, DitherShortcut.knownBiome(new Object(), holed, 9, 64, 9));
+        assertEquals("plains", DitherShortcut.knownBiome(new Object(), holed, 33, 64, 33));
     }
 
     @Test
