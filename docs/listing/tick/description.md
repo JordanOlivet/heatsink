@@ -8,13 +8,13 @@ Fabric · Minecraft 1.21.1 · server, and single player
 - **Origins (apoli)**: on every read of any attribute of any creature, apoli looks through the creature's attribute powers. When none of them changes that attribute, Heatsink gives the value straight away; otherwise apoli works as usual.
 - **Origins (apoli)**, on every tick of every creature: apoli goes through the numbers of all inventory slots, and makes a new number object for most of them each time. Heatsink hands it a copy of that list whose numbers are made once.
 
-The targeted mods give the same values as before. A creature with a power that does change an attribute costs a little more than before for that attribute; every other one, less.
+Extra Spell Attributes and Origins give the same values as before. A creature with a power that does change an attribute costs a little more than before for that attribute; every other one, less.
 
 ## Fixed under a performance mod
 
-- **BCLib** (BetterEnd, BetterNether): BCLib reseeds each feature a chunk's decoration places with a count kept in one place for the whole dimension. With C2ME, which decorates several chunks at once, the chunks share that count, so the same seed gives different ores, trees and plants at each launch. Heatsink: Tick keeps a count for each chunk being decorated: every chunk gets the seeds BCLib gives it without C2ME. In the modpack, with C2ME's nine workers, two launches of the same seed differed by about 8,070 blocks a chunk, and by about 385 with Heatsink: Tick (what still differs comes from other effects of decorating in parallel); chunk generation runs as fast as before.
+- **BCLib** (BetterEnd, BetterNether): BCLib reseeds each feature a chunk's decoration places with a count kept in one place for the whole dimension. With C2ME, which decorates several chunks at once, the chunks share that count, so the same seed gives different ores, trees and plants at each launch. Heatsink: Tick keeps a count for each chunk being decorated: every chunk gets the seeds BCLib gives it on one thread, apart from two rare cases that are the same at every launch. In the modpack, with C2ME's nine workers, two launches of the same seed differed by about 8,070 blocks a chunk, and by about 385 with Heatsink: Tick (what still differs probably comes from other effects of decorating in parallel: a world is not yet identical from one launch to the next); chunk generation runs as fast as before.
 
-New chunks then decorate as BCLib decorates them without C2ME: in a world made before, chunks already generated stay as they are.
+New chunks then get BCLib's seeds as on one thread; in a world made before, chunks already generated stay as they are.
 
 ## Measured
 
