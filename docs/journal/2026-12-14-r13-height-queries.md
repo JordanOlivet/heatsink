@@ -34,6 +34,14 @@ Weighted by each kind's share of the workers (R-12's profile: heights 6.0 %, col
 
 Keeping the queries' answers would remove about 1.1 % of the workers, before the cost of the cache itself: at ADR-011's line for a narrow patch, not worth a new mod. Another lever is narrow too: each query builds a `NoiseChunk` for its column, which rebuilds the density function tree (`mapAll`), 1.7 % of the workers with the compiler (R-12's profile); a query that reused a tree already wrapped for its generator would save that much, whether the query repeats or not. Proposed to the user: R-13 aimed at that reuse (about 1.7 %), or dropped. The probe's query tally stays, for the next measure.
 
+## The user's answer, and what the tree reuse meets
+
+The user aimed R-13 at the tree reuse (2026-12-14); the roadmap's line says so. Before any code, which mods already patch `NoiseChunk` (its class name in their mixin maps and mixin classes, Wildcrest's jars): C2ME (16 classes: its density function compiler, its allocation and interpolation changes), ModernFix (`worldgen_allocation.NoiseChunkMixin`), YUNG's API, BetterEnd, the Bumblezone and Fabric API's biome API; zfastnoise patches `NoiseBasedChunkGenerator`. A patch that reuses a wrapped tree changes what `NoiseChunk` holds between two columns, under all of them. ADR-014 has a Heatsink patch step aside where another mod took its target, so in Wildcrest it would not apply unless its plan settles how it lives with C2ME and ModernFix first (theirs turned off through a mechanism they give, or ours aside); that plan is R-13's first step, validated by the user before code.
+
+## Where R-16.2's patch lives
+
+R-16.2's patch of BCLib went into Tick (pull request 11, merged). It removes no repeated work, which ADR-015 had as Tick's promise. The user chose, on 2026-12-14, to keep it there and write the rule: ADR-017, Tick also fixes another mod's code that a performance mod breaks; its store page says it from the release that ships the first such fix.
+
 ## Not verified
 
 - Three games of one bench: the share asked again may move with where Chunky generates (more or fewer structures).
