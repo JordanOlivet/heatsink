@@ -42,6 +42,24 @@ The user aimed R-13 at the tree reuse (2026-12-14); the roadmap's line says so. 
 
 R-16.2's patch of BCLib went into Tick (pull request 11, merged). It removes no repeated work, which ADR-015 had as Tick's promise. The user chose, on 2026-12-14, to keep it there and write the rule: ADR-017, Tick also fixes another mod's code that a performance mod breaks; its store page says it from the release that ships the first such fix.
 
+## Plan: the tree reuse (proposed 2026-12-14, to validate)
+
+Goal: the height and column queries without their `NoiseChunk` built anew, about 1.7 % of C2ME's workers with the compiler (R-12's profile), in a world generation mod (ADR-015), parity with vanilla strict (ADR-012).
+
+What the game's code allows (read in 1.21.1's bytecode): `iterateNoiseColumn`, which answers both queries, builds `new NoiseChunk(1, random, cellX * w, cellZ * w, settings clamped to the level's height, Beardifier marker, generator settings, fluid picker, Blender.empty())`. The wrapped tree is bound to that instance (its interpolators and caches are its own), and the instance holds its position besides: the cell's origin in final fields, an aquifer, flat caches filled at construction, a map of preliminary surface levels. So "reuse the tree for another column" splits in two:
+
+- A. Reuse a `NoiseChunk` for another query in the same cell: its constructor's arguments are the same, so the instance is the one the game would build. A per-thread cache keyed by the generator, the random state, the cell and the level's height range, filled in `iterateNoiseColumn` (no mod of Wildcrest patches that method: the scan of R-13's first part). Nothing in `NoiseChunk` changes. Two things to settle: a height query returns as soon as its block matches, in the middle of the interpolation, so a reused instance needs `stopInterpolation` first; and every state `NoiseChunk` keeps from one column to the next must be keyed by position, in vanilla and under each of the six mods that patch it (C2ME, ModernFix, YUNG's API, BetterEnd, the Bumblezone, Fabric API). Its gain is 1.7 % times the share of queries whose cell was built before on that thread.
+- B. A `NoiseChunk` retargeted to another cell, its tree kept: up to 1.7 %, but its final fields, aquifer and caches rebuilt per cell under six mods that patch its construction, C2ME's compiled functions bound per instance. That is a rewrite of its construction: ADR-012 asks for differential tests in game, at R-3's integration level, which does not exist yet; not proposed.
+
+Steps, each stopping when its result says no:
+
+1. Measure A's share: the probe tallies each query's cell, and how many were built before on the same thread, overall and with a cache of 1, 16 and 256 cells. ADR-011's line is 1 % of the workers, so A is worth a patch only if about 60 % of the queries find their cell. One chunks game, about 6 minutes. No mod yet.
+2. If it passes: read each of the six mods' `NoiseChunk` patches for state a second column would find (C2ME's caches and compiled functions first), and write it down in this journal.
+3. The mod: `mods/worldgen`, named when it is made (ADR-015), with the patch on `iterateNoiseColumn`, its switch in the mod's configuration file and its step aside where another mod has taken the method (ADR-014); unit tests of the cache's keying. Parity in game: for one game, each query is answered both ways and any difference logged; none is the proof (ADR-012, a narrow patch's parity read in its code, here also checked).
+4. Measure: a profiled chunks game before and after, the queries' share of the workers (ADR-011, at least 1 % removed), and the rate.
+
+Risks: the six mods' state in `NoiseChunk` (step 2 may end it); the cache's own cost under nine workers (per-thread, so no lock); the memory of 256 kept `NoiseChunk`s per thread (to measure in step 1's game, with the cache sizes).
+
 ## Commits
 
 On `main` (pull request 12): `51a81ff` the probe's query tally, `3fea30e` the second game's tally, `bd80cc1` the tally keyed by predicate and counted per kind, `704e352` the corrected measure and the tree reuse lever, `b0248ef` R-13 aimed at the tree reuse and ADR-017, `3ea3db6` the review's corrections to both.
