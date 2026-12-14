@@ -9,6 +9,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -197,13 +198,21 @@ class PatchesMatchMixinsTest {
     }
 
     /**
-     * A parameter type as both namings agree on it: a shape names Minecraft's classes as the targeted mod ships
-     * them (intermediary, {@code net/minecraft/class_1299}), the compiled mixin by Mojang's names
-     * ({@code net/minecraft/world/entity/EntityType}); the test has no mapping between them, so a Minecraft
-     * class reads as one, and every other type as itself.
+     * The Minecraft classes a handler's parameters name, from the intermediary names a shape uses (the targeted
+     * mod ships them) to the Mojang names the compiled mixin uses; the test has no mapping file, so a new one is
+     * added here, and an intermediary name missing from it fails the test.
      */
+    private static final Map<String, String> MOJANG_NAMES = Map.of(
+            "net/minecraft/class_1299", "net/minecraft/world/entity/EntityType");
+
+    /** A parameter type in Mojang's names. */
     private static String naming(Type type) {
-        return type.getSort() == Type.OBJECT && type.getInternalName().startsWith("net/minecraft/") ? "a Minecraft class"
-                : type.getDescriptor();
+        Type element = type.getSort() == Type.ARRAY ? type.getElementType() : type;
+        if (element.getSort() != Type.OBJECT || !element.getInternalName().startsWith("net/minecraft/class_")) {
+            return type.getDescriptor();
+        }
+        String mojang = MOJANG_NAMES.get(element.getInternalName());
+        assertNotNull(mojang, "no Mojang name for " + element.getInternalName() + ": add it to MOJANG_NAMES");
+        return type.getDescriptor().replace(element.getInternalName(), mojang);
     }
 }
