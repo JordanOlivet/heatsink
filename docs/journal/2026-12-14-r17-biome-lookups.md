@@ -30,7 +30,7 @@ The probe (`DitherTally`, a mixin at the head of Puffish's `DitheringBiomeAccess
 
 `dithered biome lookups 399700944, their candidate quarts of one biome 329409481 (82.4 %); the same column as the thread's previous lookup 396059600 (99.1 %), the same quart columns 398790608 (99.8 %)`
 
-About 400 million lookups in four minutes of generation: the surface rules ask the biome of almost every block of every column. 82.4 % of them have their answer known before the mod's random and the game's fiddle. And a thread's lookups stay in one column 99.1 % of the time, in one window of 3 x 3 quart columns 99.8 %: a check that keeps the window's quart layers while the rules walk down a column reads each quart about once per column, not 27 times per lookup.
+About 400 million lookups in four minutes of generation: with 99.1 % of them in the column of the one before, the surface rules likely ask the biome of most blocks of a column, one after the other. 82.4 % of them have their answer known before the mod's random and the game's fiddle. And a thread's lookups stay in one column 99.1 % of the time, in one window of 3 x 3 quart columns 99.8 %: a check that keeps the window's quart layers while the rules walk down a column reads each quart about once per column, not 27 times per lookup.
 
-The lookups take 9.6 % of the workers (R-12's profile); answering 82.4 % of them at once would remove most of it, minus the kept layers' cost: well above ADR-011's 1 % line. The plan goes on to step 2, the patch, on the user's word.
+The lookups took 9.6 % of the workers in R-12's profiled game (without R-16.2's jar); answering 82.4 % of them at once bounds the gain at about 7.9 % of the workers, from which the kept layers' cost comes off. That cost is not measured yet: step 4's profile gives the net gain. The bound is far above ADR-011's 1 % line, so the plan goes on to step 2, the patch, on the user's word.
 
