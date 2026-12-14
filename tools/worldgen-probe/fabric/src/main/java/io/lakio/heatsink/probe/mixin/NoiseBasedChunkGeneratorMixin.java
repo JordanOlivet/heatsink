@@ -19,7 +19,8 @@ abstract class NoiseBasedChunkGeneratorMixin {
     @Inject(method = "getBaseHeight", at = @At("HEAD"))
     private void heatsinkProbe$countHeight(int x, int z, Heightmap.Types type, LevelHeightAccessor level, RandomState random,
                                            CallbackInfoReturnable<Integer> answer) {
-        WorldgenProbe.query(new QueryTally.Query(System.identityHashCode(this), "height:" + type.name(), x, z,
+        // The answer depends on the heightmap's block predicate, which several heightmaps share, not on its name.
+        WorldgenProbe.query(new QueryTally.Query(System.identityHashCode(this), "height:" + System.identityHashCode(type.isOpaque()), x, z,
                 level.getMinBuildHeight(), level.getHeight(), System.identityHashCode(random)));
     }
 
