@@ -49,6 +49,16 @@ class HandlerCallsInjectorTest {
         assertFalse(HeatsinkTickMixinPlugin.handlerCallsInjector(merged("check", DESCRIPTOR, false), PATCH));
     }
 
+    // Mixin drops a handler name's own "<mod id>_" prefix when it merges it: BCLib 21.0.13's
+    // bclib_updateFeatureSeed became modify$cfd000$bclib$updateFeatureSeed in Wildcrest (2026-12-14).
+    @Test
+    void aMergedHandlerWhoseModIdPrefixMixinDroppedIsPatched() {
+        Patch prefixed = new Patch("SomeMixin", "some_mod", "some.mod.mixin.SomeMixin", "some_mod_check",
+                List.of(new Shape("some_mod_check", DESCRIPTOR, List.of())), "heatsink$guard", "a test patch");
+        assertTrue(HeatsinkTickMixinPlugin.handlerCallsInjector(merged("modify$cfd000$some_mod$check", DESCRIPTOR, true), prefixed));
+        assertFalse(HeatsinkTickMixinPlugin.handlerCallsInjector(merged("modify$cfd000$other_mod$check", DESCRIPTOR, true), prefixed));
+    }
+
     @Test
     void anotherMethodCallingTheInjectorDoesNotCount() {
         assertFalse(HeatsinkTickMixinPlugin.handlerCallsInjector(merged("handler$hga000$some_mod$otherCheck", DESCRIPTOR, true), PATCH));
