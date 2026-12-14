@@ -62,11 +62,15 @@ Risks: the six mods' state in `NoiseChunk` (step 2 may end it); the cache's own 
 
 ## Step 1: the share of queries whose cell was built before
 
-The probe tallies each query's cell (the generator, the random state, the cell's origin from the generator's cell width, the level's height range), and whether the same thread built it before, with caches of 1, 16 and 256 cells kept in order of use, unbounded, and on any thread (`CellTally`, its tests seen failing with a planted cache that kept nothing). One chunks game on nine workers, the compiler and R-16.2's jar on, the template of 13:58 placed by the new fingerprint (`2026-12-14-1606`, 76.8 chunks/s under the probe):
+The probe tallies each query's cell (the generator, the random state, the cell's origin from the generator's cell width, the level's height range), and whether the same thread built it before, with caches of 1, 16 and 256 cells kept in order of use, unbounded, and on any thread (`CellTally`, its tests seen failing with a planted cache that kept nothing; from the review, one that tells a cache in order of use from one in order of arrival). One chunks game on nine workers, the compiler and R-16.2's jar on, the template of 13:58 placed by the new fingerprint (`2026-12-14-1606`, 76.8 chunks/s under the probe):
 
 `cells of the queries 28445, found on the same thread with a cache of 1: 2769 (9.7 %), of 16: 5400 (19.0 %), of 256: 5541 (19.5 %), unbounded: 5557 (19.5 %); on any thread: 6473 (22.8 %)`
 
-A per-thread cache of `NoiseChunk`s would serve about 19.5 % of the queries, whatever its size past 16 cells; shared between the threads, 22.8 %. About 1.7 % times 19.5 %: some 0.3 % of the workers, far under ADR-011's 1 % line. The plan stops at its first step, as it said it would. B, a `NoiseChunk` moved to another cell, stays not proposed (a rewrite under six mods, and R-3's level first). Proposed to the user: drop R-13; what the height and column queries cost is the density computed for each column, which no narrow patch in reach removes.
+A per-thread cache of `NoiseChunk`s would serve about 19.5 % of the queries, whatever its size past 16 cells; shared between the threads, 22.8 %.
+
+The review pointed out that a reused `NoiseChunk` skips more than the tree's rebuild: also the density at the cell's corners, filled for the whole height by `initializeForFirstCellX` and `advanceCellX`, the same for every column of the cell. R-12's profiled game, the queries split by the `NoiseChunk` step they are in (`readings/query-split.txt` of `2026-12-13-2235`): construction 1.7 % of the workers, the corner fills 1.6 %, the column's walk block by block 6.0 % (of the queries' 9.3 %). A query whose cell was built saves the first two, 3.3 % of the workers if every query did; 19.5 % do, so about 0.64 % (0.75 % with a cache shared between the threads), under ADR-011's 1 % line, before the cache's own cost. The plan's threshold of about 60 % counted the construction only; with the corner fills it is about 30 %, and the measure is under it too.
+
+The plan stops at its first step. B, a `NoiseChunk` moved to another cell, stays not proposed (a rewrite under six mods, and R-3's level first). Proposed to the user: drop R-13. Two thirds of what the queries cost is the column's own walk, which a reuse of the cell does not remove.
 
 ## Commits
 
