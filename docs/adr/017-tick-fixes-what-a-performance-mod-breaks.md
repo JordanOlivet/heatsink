@@ -7,12 +7,10 @@ BCLib keeps its feature seed counter in a field of the dimension's chunk generat
 Such a fix is Heatsink's business: ADR-014 has Heatsink live with the performance mods a pack holds, and a player who adds C2ME should not lose a reproducible world by it. Tick takes these fixes, on the server's side, in the shape of its other patches:
 
 - a patch of another mod's handler or method, applied only where that mod is loaded and its code has the shape the fix was written against (ADR-007, ADR-008, ADR-010);
-- the fix gives what the mod gives without the performance mod: BCLib's seeds as on one thread;
+- the fix gives what the mod gives without the performance mod: BCLib's seeds as BCLib gives them on one thread, apart from rare cases that stay the same at every launch, which its journal names;
 - its journal names the performance mod that exposes the fault; the fix applies whether or not that mod is installed, since it changes nothing without it.
 
 Its store page says it, from the release that ships the first fix: Tick takes off repeated work, and fixes what a performance mod breaks in another mod.
-
-Render takes the client's fixes of that kind, on the same terms, when one comes.
 
 Rejected:
 
