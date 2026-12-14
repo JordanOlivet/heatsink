@@ -22,5 +22,6 @@ One file per structuring decision, `NNN-title.md`. This index has one line per d
 | [012](012-parity-with-vanilla-strict-by-default.md) | Parity with vanilla, strict by default | 2026-12-09 | active |
 | [013](013-threads-pure-computations-only.md) | Threads: pure computations off the main threads, the parallel tick apart | 2026-12-09 | active |
 | [014](014-living-with-the-performance-mods.md) | Living with the performance mods: both installed, patch by patch | 2026-12-09 | active |
-| [015](015-one-mod-per-subsystem.md) | One mod per subsystem of the game; Render and Tick keep their promise | 2026-12-09 | active |
+| [015](015-one-mod-per-subsystem.md) | One mod per subsystem of the game; Render and Tick keep their promise | 2026-12-09 | active, amended by 017 |
 | [016](016-a-new-mod-is-played-in-wildcrest-first.md) | A new mod is played in Wildcrest first; the author decides when it goes to the stores | 2026-12-09 | active |
+| [017](017-tick-fixes-what-a-performance-mod-breaks.md) | Tick also fixes another mod's code that a performance mod breaks | 2026-12-14 | active |
