@@ -8,6 +8,7 @@
         "ApoliInventorySlotsMixin",
         "ApoliModifyAttributeMixin",
         "BclibFeatureSeedMixin",
+        "DitherKnownBiomeMixin",
         "EsaHealthDissolutionMixin"
     ],
     "injectors": {
