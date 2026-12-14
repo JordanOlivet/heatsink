@@ -1,5 +1,6 @@
 package io.lakio.heatsink.probe.mixin;
 
+import io.lakio.heatsink.probe.CellTally;
 import io.lakio.heatsink.probe.QueryTally;
 import io.lakio.heatsink.probe.WorldgenProbe;
 import net.minecraft.world.level.LevelHeightAccessor;
@@ -22,6 +23,7 @@ abstract class NoiseBasedChunkGeneratorMixin {
         // The answer depends on the heightmap's block predicate, which several heightmaps share, not on its name.
         WorldgenProbe.query(new QueryTally.Query(System.identityHashCode(this), "height:" + System.identityHashCode(type.isOpaque()), x, z,
                 level.getMinBuildHeight(), level.getHeight(), System.identityHashCode(random)));
+        WorldgenProbe.cell(cell(x, z, level, random));
     }
 
     @Inject(method = "getBaseColumn", at = @At("HEAD"))
@@ -29,5 +31,13 @@ abstract class NoiseBasedChunkGeneratorMixin {
                                            CallbackInfoReturnable<NoiseColumn> answer) {
         WorldgenProbe.query(new QueryTally.Query(System.identityHashCode(this), "column", x, z,
                 level.getMinBuildHeight(), level.getHeight(), System.identityHashCode(random)));
+        WorldgenProbe.cell(cell(x, z, level, random));
+    }
+
+    /** The cell whose one-cell NoiseChunk iterateNoiseColumn builds for the column: its origin is the cell's. */
+    private CellTally.Cell cell(int x, int z, LevelHeightAccessor level, RandomState random) {
+        int width = ((NoiseBasedChunkGenerator) (Object) this).generatorSettings().value().noiseSettings().getCellWidth();
+        return new CellTally.Cell(System.identityHashCode(this), System.identityHashCode(random), Math.floorDiv(x, width),
+                Math.floorDiv(z, width), level.getMinBuildHeight(), level.getHeight());
     }
 }

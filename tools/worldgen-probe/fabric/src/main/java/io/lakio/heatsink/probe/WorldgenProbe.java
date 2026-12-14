@@ -29,11 +29,15 @@ import org.slf4j.LoggerFactory;
 public final class WorldgenProbe implements ModInitializer {
     private static final Logger LOGGER = LoggerFactory.getLogger("heatsink_worldgen_probe");
     private static final QueryTally QUERIES = new QueryTally(200_000);
+    private static final CellTally CELLS = new CellTally();
 
     @Override
     public void onInitialize() {
         ServerLifecycleEvents.SERVER_STARTED.register(WorldgenProbe::dump);
-        ServerLifecycleEvents.SERVER_STOPPING.register(server -> LOGGER.info(QUERIES.summary()));
+        ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+            LOGGER.info(QUERIES.summary());
+            LOGGER.info(CELLS.summary());
+        });
     }
 
     private static void dump(MinecraftServer server) {
@@ -63,6 +67,11 @@ public final class WorldgenProbe implements ModInitializer {
         if (summary != null) {
             LOGGER.info(summary);
         }
+    }
+
+    /** Counts the cell of a height or column query (R-13, step 1). */
+    public static void cell(CellTally.Cell cell) {
+        CELLS.record(cell);
     }
 
     private static String biomeName(Holder<Biome> biome) {
