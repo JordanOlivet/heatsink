@@ -46,7 +46,7 @@ public final class WorldgenProbe implements ModInitializer {
             LOGGER.info(QUERIES.summary());
             LOGGER.info(CELLS.summary());
             LOGGER.info(DITHER.summary());
-            LOGGER.info(ATTRIBUTES.summary());
+            LOGGER.info(ATTRIBUTES.summary(ApoliHoldings.reachable()));
         });
     }
 
@@ -99,7 +99,7 @@ public final class WorldgenProbe implements ModInitializer {
         if (!"Server thread".equals(Thread.currentThread().getName())) {
             return;
         }
-        Entity owner = ApoliHoldings.reachable() ? ApoliHoldings.owner(instance) : null;
+        Entity owner = ApoliHoldings.owner(instance);
         ATTRIBUTES.record(owner instanceof Player, ApoliHoldings.holding(owner, attribute));
     }
 

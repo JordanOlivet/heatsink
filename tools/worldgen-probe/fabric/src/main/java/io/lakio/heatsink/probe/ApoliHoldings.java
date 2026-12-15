@@ -6,6 +6,7 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
 import java.util.List;
 import java.util.Optional;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -30,7 +31,10 @@ final class ApoliHoldings {
         MethodHandle attributeOf = null;
         Class<?> powerType = null;
         Class<?> modifyAttribute = null;
-        try {
+        // A pack without apoli is an expected case: one line, no stack trace.
+        if (!FabricLoader.getInstance().isModLoaded("apoli")) {
+            LOGGER.info("worldgen-probe: apoli is not loaded, attribute reads are counted without their owners");
+        } else try {
             ClassLoader loader = ApoliHoldings.class.getClassLoader();
             MethodHandles.Lookup lookup = MethodHandles.publicLookup();
             Class<?> holder = Class.forName("io.github.apace100.apoli.component.PowerHolderComponent", false, loader);
@@ -41,7 +45,7 @@ final class ApoliHoldings {
             powerTypes = lookup.findVirtual(holder, "getPowerTypes", MethodType.methodType(List.class, Class.class, boolean.class));
             attributeOf = lookup.findVirtual(modifyAttribute, "getAttribute", MethodType.methodType(Holder.class));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
-            LOGGER.warn("worldgen-probe: cannot reach apoli's powers, attribute reads are counted without their holdings", error);
+            LOGGER.warn("worldgen-probe: cannot reach apoli's powers though it is loaded, attribute reads are counted without their owners", error);
             owner = null;
         }
         OWNER = owner;
@@ -64,8 +68,11 @@ final class ApoliHoldings {
     static Entity owner(AttributeInstance instance) {
         try {
             return OWNER == null ? null : (Entity) OWNER.invoke(instance);
-        } catch (Throwable error) {
-            throw new IllegalStateException("apoli$getOwner failed", error);
+        } catch (RuntimeException | Error thrown) {
+            // apoli's own failure, as the game would have met it.
+            throw thrown;
+        } catch (Throwable impossible) {
+            throw new IllegalStateException("apoli$getOwner declares no checked exception", impossible);
         }
     }
 
@@ -92,8 +99,11 @@ final class ApoliHoldings {
                 }
             }
             return Holding.NONE_TARGETS;
-        } catch (Throwable error) {
-            throw new IllegalStateException("apoli's powers could not be read", error);
+        } catch (RuntimeException | Error thrown) {
+            throw thrown;
+        } catch (Throwable impossible) {
+            throw new IllegalStateException("apoli's power listing declares no checked exception, for the owner " + owner + " and " + attribute,
+                    impossible);
         }
     }
 }
