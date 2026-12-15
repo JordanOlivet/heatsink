@@ -197,13 +197,50 @@ class PatchesMatchMixinsTest {
         }
     }
 
+    // An injector in a mod's own method may take the method's parameters: after the redirected call's own for a
+    // @Redirect, before its callback info for an @Inject. A wrong type there fails when the class loads, whatever
+    // require = 0 says.
+    @Test
+    void eachInjectorInAModsOwnMethodTakesTheMethodsParameters() throws IOException {
+        for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
+            MethodNode injector = injectorOf(mixinClass(patch.mixin()), patch);
+            if (targetHandlerOf(injector) != null) {
+                continue;
+            }
+            List<String> taken = new ArrayList<>(List.of(Type.getMethodType(injector.desc).getArgumentTypes()).stream()
+                    .map(PatchesMatchMixinsTest::naming).toList());
+            taken.removeIf(type -> type.startsWith("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo"));
+            List<String> methods = List.of(Type.getMethodType(patch.handlerDescriptor()).getArgumentTypes()).stream()
+                    .map(PatchesMatchMixinsTest::naming).toList();
+            AnnotationNode injection = injectorAnnotation(injector);
+            List<String> calls = new ArrayList<>();
+            if (injection.desc.endsWith("/Redirect;")) {
+                Object at = value(injection, "at");
+                String target = (String) value((AnnotationNode) (at instanceof List<?> list ? list.get(0) : at), "target");
+                String call = target.substring(1).replaceFirst(";", ".");
+                String token = patch.shapes().get(0).start().stream().filter(candidate -> candidate.endsWith(" " + call)).findFirst()
+                        .orElseThrow(() -> new AssertionError(patch.mixin() + ": " + call + " is not in its shape"));
+                if (!token.startsWith("INVOKESTATIC ")) {
+                    calls.add(naming(Type.getObjectType(target.substring(1, target.indexOf(';')))));
+                }
+                List.of(Type.getArgumentTypes(target.substring(target.indexOf('(')))).forEach(type -> calls.add(naming(type)));
+            }
+            List<String> withTheMethods = new ArrayList<>(calls);
+            withTheMethods.addAll(methods);
+            assertTrue(taken.equals(calls) || taken.equals(withTheMethods),
+                    patch.mixin() + " takes " + taken + ", neither " + calls + " nor " + withTheMethods);
+        }
+    }
+
     /**
      * The Minecraft classes a handler's parameters name, from the intermediary names a shape uses (the targeted
      * mod ships them) to the Mojang names the compiled mixin uses; the test has no mapping file, so a new one is
      * added here, and an intermediary name missing from it fails the test.
      */
     private static final Map<String, String> MOJANG_NAMES = Map.of(
-            "net/minecraft/class_1299", "net/minecraft/world/entity/EntityType");
+            "net/minecraft/class_1297", "net/minecraft/world/entity/Entity",
+            "net/minecraft/class_1299", "net/minecraft/world/entity/EntityType",
+            "net/minecraft/class_2338", "net/minecraft/core/BlockPos");
 
     /** A parameter type in Mojang's names. */
     private static String naming(Type type) {
