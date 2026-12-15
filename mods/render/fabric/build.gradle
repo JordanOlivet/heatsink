@@ -32,7 +32,10 @@ dependencies {
     }
     modImplementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${fabric_version}"
+    // Heatsink: Core (ADR-020), inside the jar: plain Java, so not a modImplementation, which would remap it.
+    include(implementation('io.lakio.heatsink.core:heatsink_core'))
 
+    testImplementation(testFixtures('io.lakio.heatsink.core:heatsink_core'))
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
@@ -54,6 +57,8 @@ tasks.withType(JavaCompile).configureEach {
 
 test {
     useJUnitPlatform()
+    // ShapesFitTargetModsTest reads that folder: a new one must run the tests again, not find them up to date.
+    inputs.property('heatsinkModsDir', System.getenv('HEATSINK_MODS_DIR') ?: '')
 }
 
 loom {
@@ -73,7 +78,12 @@ loom {
 }
 
 processResources {
+    // The Core this build embeds is the oldest one the mod runs with: an older one, brought by another mod, may lack
+    // what it calls (ADR-020).
+    var core = new Properties()
+    rootProject.file('../core/gradle.properties').withInputStream { core.load(it) }
     var expandProps = [
+            'core_version'         : core.version,
             'version'              : version,
             'mod_id'               : mod_id,
             'mod_name'             : mod_name,
