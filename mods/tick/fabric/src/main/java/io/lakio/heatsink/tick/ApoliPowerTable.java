@@ -80,8 +80,16 @@ public final class ApoliPowerTable {
         }
     }
 
+    /** The table of the entity a thread is reading the attributes of, kept while its reads follow each other. */
+    private static final OwnerMemo OF_THE_OWNER_READ = new OwnerMemo(ApoliPowerTable::tableOf);
+
+    /** The table of powers of an attribute's owner, or null when there is none to read. */
+    public static Map<?, ?> ofOwner(Entity owner) {
+        return OF_THE_OWNER_READ.of(owner);
+    }
+
     /** The entity's table of powers, apoli's own component's, or null when there is none to read. */
-    public static Map<?, ?> tableOf(Object owner) {
+    private static Map<?, ?> tableOf(Object owner) {
         if (COMPONENT == null) {
             return null;
         }

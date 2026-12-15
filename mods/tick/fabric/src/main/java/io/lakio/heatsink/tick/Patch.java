@@ -35,6 +35,9 @@ public record Patch(String mixin, String modId, String foreignMixin, String hand
 
     /** The same patch, also resting on these methods of another class of the mod (its binary name). */
     public Patch alsoRestingOn(String className, Shape... methods) {
+        if (elsewhere.containsKey(className)) {
+            throw new IllegalArgumentException(mixin + " already names what it rests on in " + className);
+        }
         Map<String, List<Shape>> more = new LinkedHashMap<>(elsewhere);
         more.put(className, List.of(methods));
         return new Patch(mixin, modId, foreignMixin, handler, shapes, injector, what, Collections.unmodifiableMap(more));

@@ -17,7 +17,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * through a lambda that walks the component's table, with a list made for the case without a component. For an
  * entity that holds no power the answer is the new, empty list apoli itself would return: Guava's
  * {@code newArrayList} without a component, the component's own fastutil list with an empty table (Heatsink R-21;
- * ADR-007: applied only while the method, its lambda and the component's listing keep their shape).
+ * ADR-007: applied only while the method, its lambda and the component's listing keep their shape). An injector that
+ * returns early, though the method is hot: its callers are dozens of handlers, none of which could be redirected alone
+ * (ADR-019).
  */
 @Pseudo
 @Mixin(targets = "io.github.apace100.apoli.component.PowerHolderComponent", remap = false)

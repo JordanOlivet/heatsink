@@ -2,6 +2,7 @@ package io.lakio.heatsink.tick;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -55,6 +56,12 @@ class PatchTest {
     @Test
     void theOtherClassNoLongerFitsOnceItsMethodIsGone() {
         assertFalse(patch().fitsElsewhere("mod.OtherClass", classWith("another", true)));
+    }
+
+    // A second naming of one class would drop the first: all of a class's methods go in one naming.
+    @Test
+    void aClassIsNamedOnce() {
+        assertThrows(IllegalArgumentException.class, () -> patch().alsoRestingOn("mod.OtherClass", HANDLER));
     }
 
     // The patched method's own class keeps its own check: the other class's shapes are not asked of it.

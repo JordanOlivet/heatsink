@@ -38,7 +38,8 @@ public final class ApoliPowers {
             attributeOf = lookup.findVirtual(modifyAttribute, "getAttribute", MethodType.methodType(Holder.class))
                     .asType(MethodType.methodType(Object.class, Object.class));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
-            LOG.warn("cannot reach apoli's attribute powers: the patch of its attribute handler steps aside", error);
+            LOG.error("cannot reach apoli's attribute powers, though their shape fits: the attribute handler's patch"
+                    + " answers only for owners without powers, and fails on the first owner that holds one", error);
             powerTypes = null;
         }
         POWER_TYPES = powerTypes;
@@ -48,13 +49,14 @@ public final class ApoliPowers {
     private ApoliPowers() {
     }
 
-    /** Whether apoli's power types can be listed and read; without it the patch hands apoli nothing of its own. */
-    public static boolean reachable() {
-        return POWER_TYPES != null;
-    }
-
     /** apoli's own listing of the owner's power types of a class, as its handler asks it. */
     public static List<?> powerTypes(Entity owner, Class<?> type) {
+        if (POWER_TYPES == null) {
+            // The patch replaced the handler's own call, so nothing else can list them: said at the first owner
+            // that needs it, not hidden behind an empty list that would drop its powers.
+            throw new IllegalStateException("apoli's getPowerTypes has the shape the patch was written against but could not be reached:"
+                    + " report this to Heatsink; without Heatsink: Tick the game runs as it did");
+        }
         try {
             return (List<?>) POWER_TYPES.invokeExact(owner, type);
         } catch (RuntimeException | Error thrown) {
