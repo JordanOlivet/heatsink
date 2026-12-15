@@ -47,3 +47,26 @@ Measured in one profiled play game at 1 ms (`2026-12-15-0007`, 8282 samples of t
 Set aside after reading (step 1's agent, then the 1 ms profile): Soulslike Weaponry's living tick, 2.8 % of the server thread, of which its posture bound's dimensions and logarithm (about 0.5 %) are skippable for a mob without posture only by reading its posture again and five of its fields by name; about 0.3 % net, for a patch of the mod's own method much larger than its gain.
 
 Review (an agent without the session's context): no defect in the parity. It read apoli's `apoli$getEntity` and `apoli$setEntity` as described; the entity is strongly held during the call and a weak reference's referent is cleared for every reference at once, so the old and a new reference read the same; the thread local's only readers are apoli's tag proxies, and no other mod of the pack names `EntityLinkedType` or these methods (every jar read, nested ones included). Fixed after it: `PatchesMatchMixinsTest` maps a handler's Minecraft parameter types through an explicit table of intermediary to Mojang names, failing on a name missing from it (the first version read every Minecraft class as one; seen failing with a planted `Entity` parameter); the plugin's comment says that the two `EntityTypeMixin` methods were read in the jar, not checked by the shape; the BCLib-style misplaced comment of the attribute patch is back above its entry; a test that could not fail is gone. Left: `ApoliLinkedTypes.alreadyLinked` has no unit test (it reaches apoli by name); the game's `patched` line and the measured share stand in for it.
+
+## Step 5: apoli's item stack links
+
+apoli links every item stack of a living entity to it on each tick (`LivingEntityMixin.updateItemStackHolder`, through `InventoryUtil.forEachStack`): 1.79 % of the server thread in the 1 ms game with R-21.1 (`2026-12-15-0007`). The weak reference it stores per stack, which step 1's reading named, does not show in the profile; the cost is the walk. `forEachStack` tries every slot number of the game, about 113, on every entity (`getSlot`, the stack, empty or not), then builds a stream pipeline to list the entity's inventory power types, and walks theirs.
+
+Two patches, both exact:
+
+- **The walk keeps the equipment's numbers** for an entity whose class keeps the game's `LivingEntity.getSlot` (`LivingSlots`, the declaring class of `getSlot` read once per class). There a number gives a slot only where the game's private `getEquipmentSlot` maps it to a piece of equipment (98, 99, 100 to 103, 105); any other falls to `Entity.getSlot`, the empty slot, whose empty stack apoli skips. A class that overrides `getSlot` (the player, horses, villagers, chest boats, Supplementaries' plunderer) keeps every number. No mod of the pack injects into `getSlot` or `getEquipmentSlot` (every jar read, nested ones included; only apoli names `createEquipmentSlotAccess`, which is reached for the same numbers as before). The existing redirect of `getAllSlots` now takes the entity and returns the frozen copy's kept numbers, in the same order (`FrozenSlots.keeping`).
+- **No listing of inventory powers for an entity that holds none** (`ApoliNoInventoryPowersMixin`, an `@Inject` before the pipeline's first call, cancellable; `ApoliPowerTable`): where apoli's component is absent, or is apoli's own with an empty table of powers, the list is empty and nothing follows it but the return.
+
+The `Patch` shapes of both now hold the whole body of `forEachStack` (the first patch's held its start only), and the lambda that lists the power types.
+
+Measured, one profiled play game each at 1 ms, the share of `updateItemStackHolder` in the server thread:
+
+| | Game | Share | Of which |
+|-|-|-|-|
+| Before | `2026-12-15-0007` | 1.79 % | the walk's `getSlot`, hotbar test and equipment mapping about 0.9 %; the pipeline 0.19 % |
+| The walk alone, its class check a `ClassValue` | `2026-12-15-0108` | 1.54 % | the class check 0.23 % (the `ClassValue`'s walk from the class to its entry, cold memory with hundreds of entities of many classes); the pipeline 0.30 % |
+| Both patches, the class answers kept in an array (`ClassAnswers`) | `2026-12-15-0137` | 1.09 % | the redirect 0.05 %; the power check and its callback 0.08 % |
+
+0.70 point removed. What stays is the equipment itself: the seven slots read (`Mob.getItemBySlot`, where Accessories hooks its cosmetic lookup, 0.28 %), the slot accesses made, and the villagers' and the player's full walks. The three games ran on three templates of the Quests session's changes (data and quest book), the scenes and the pack's mods the same.
+
+Tests: `FrozenSlotsTest` (the kept numbers in the set's order, worked out once), `ClassAnswersTest` (the rule's answers with twelve classes at two places, the rule asked once for a class met before), `ApoliPowerTableTest` (no component, an empty table, a table with a power, a table that cannot be read), each seen failing on a stub. `LivingSlots` and the two readers of apoli reach the game and apoli by name: the game's `patched` lines and the measured shares stand in for unit tests.
