@@ -3,6 +3,8 @@ package io.lakio.heatsink.tick;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.lakio.heatsink.core.Patch;
+import io.lakio.heatsink.core.Shape;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.objectweb.asm.Opcodes;

@@ -1,0 +1,84 @@
+// Heatsink: Core (ADR-020): a library mod the other mods' builds include (settings.gradle, includeBuild) and
+// embed in their jar. It names no Minecraft class, only the loader's, Mixin's and ASM's: plain Java, no Loom,
+// nothing to remap. It is never released on its own.
+plugins {
+    id 'java-library'
+    id 'net.ltgt.errorprone' version '5.2.0'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(java_version)
+}
+
+repositories {
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = 'Fabric'
+                url = 'https://maven.fabricmc.net'
+            }
+        }
+        filter { includeGroup('net.fabricmc') }
+    }
+    mavenCentral()
+}
+
+configurations {
+    // The loader's own libraries: on the game's class path, so compiled and tested against, never passed on.
+    loaderLibraries
+    compileOnly.extendsFrom(loaderLibraries)
+    testImplementation.extendsFrom(loaderLibraries)
+}
+
+dependencies {
+    loaderLibraries "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    loaderLibraries "net.fabricmc:sponge-mixin:${mixin_version}"
+    loaderLibraries "org.ow2.asm:asm-tree:${asm_version}"
+    loaderLibraries "org.ow2.asm:asm-util:${asm_version}"
+    loaderLibraries "org.slf4j:slf4j-api:${slf4j_version}"
+
+    testImplementation platform('org.junit:junit-bom:5.11.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // Static analysis (ADR-004), as the other mods' builds have it.
+    errorprone 'com.google.errorprone:error_prone_core:2.53.0'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = Integer.parseInt(java_version)
+    options.errorprone {
+        disableAllWarnings = true
+        error('EmptyCatch', 'FutureReturnValueIgnored', 'IntLongMath', 'ListRemoveAmbiguous',
+                'MissingOverride', 'ModifyCollectionInEnhancedForLoop', 'NarrowCalculation')
+    }
+}
+
+test {
+    useJUnitPlatform()
+}
+
+processResources {
+    var expandProps = [
+            'version'              : version,
+            'mod_id'               : mod_id,
+            'mod_name'             : mod_name,
+            'mod_author'           : mod_author,
+            'license'              : license,
+            'description'          : project.description ?: providers.gradleProperty('description').get(),
+            'fabric_loader_version': fabric_loader_version,
+            'java_version'         : java_version
+    ]
+    filesMatching('fabric.mod.json') {
+        expand expandProps
+    }
+    inputs.properties(expandProps)
+}
+
+// ADR-003: the license files ship inside every jar. The repository root is two levels above this build.
+tasks.withType(Jar).configureEach {
+    from(projectDir.parentFile.parentFile) {
+        include 'LICENSE', 'COPYING'
+        rename { "${it}_${mod_id}" }
+    }
+}

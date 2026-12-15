@@ -1,5 +1,7 @@
 package io.lakio.heatsink.tick;
 
+import io.lakio.heatsink.core.Patch;
+import io.lakio.heatsink.core.Shape;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
