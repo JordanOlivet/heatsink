@@ -330,6 +330,9 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                             "INVOKEVIRTUAL net/minecraft/class_4048.method_19539(FF)Lnet/minecraft/class_4048;", "ARETURN"))),
                     "heatsink$keptHitboxWidthInTick",
                     "AdditionalEntityAttributes' hitbox sizes, on each living entity's tick, computed from attribute instances kept on the entity")
+                    .alsoInjecting("additionalEntityAttributes$recalculateDimensions", "heatsink$keptHitboxHeightInTick")
+                    .alsoInjecting("additionalEntityAttributes$modifyDimensions", "heatsink$keptHitboxWidthInDimensions",
+                            "heatsink$keptHitboxHeightInDimensions")
                     .alsoRestingOn("de.dafuqs.additionalentityattributes.Support",
                             new Shape("getHitboxWidth", "(Lnet/minecraft/class_1309;D)D", List.of(
                             "DLOAD 1", "ALOAD 0", "GETSTATIC de/dafuqs/additionalentityattributes/AdditionalEntityAttributes.WIDTH",
@@ -439,6 +442,12 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
         // it would without the patch.
         if (handlerCallsInjector(targetClass, patch)) {
             LOG.info("patched {} {}: {}", patch.modId(), version(patch.modId()), patch.what());
+            for (Patch.Landing other : patch.others()) {
+                if (!lands(targetClass, patch, other)) {
+                    LOG.warn("{} {}: the patch's injector {} did not land in {} of {}: that part runs the mod's own code",
+                            patch.modId(), version(patch.modId()), other.injector(), other.handler(), targetClassName);
+                }
+            }
         } else {
             LOG.warn("{} {}: the patch's injector did not land in {} of {} (the method missing, or another mod changed it): the patch did not apply",
                     patch.modId(), version(patch.modId()), patch.handler(), targetClassName);
@@ -451,23 +460,29 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
      * or with $, the mod's id, $ and the handler's name without its own "id_" prefix, which Mixin drops
      * (BCLib's bclib_updateFeatureSeed merges as modify$cfd000$bclib$updateFeatureSeed). */
     static boolean handlerCallsInjector(ClassNode targetClass, Patch patch) {
-        String mergedSuffix = "$" + patch.handler();
-        String idPrefix = patch.modId() + "_";
-        String strippedSuffix = patch.handler().startsWith(idPrefix)
-                ? "$" + patch.modId() + "$" + patch.handler().substring(idPrefix.length())
-                : mergedSuffix;
+        return calls(targetClass, patch.modId(), patch.handler(), patch.handlerDescriptor(), patch.injector());
+    }
+
+    private static boolean calls(ClassNode targetClass, String modId, String handler, String descriptor, String injector) {
+        String mergedSuffix = "$" + handler;
+        String idPrefix = modId + "_";
+        String strippedSuffix = handler.startsWith(idPrefix) ? "$" + modId + "$" + handler.substring(idPrefix.length()) : mergedSuffix;
         for (MethodNode method : targetClass.methods) {
-            boolean patched = method.name.equals(patch.handler()) || method.name.endsWith(mergedSuffix)
-                    || method.name.endsWith(strippedSuffix);
-            if (patched && method.desc.equals(patch.handlerDescriptor())) {
+            boolean patched = method.name.equals(handler) || method.name.endsWith(mergedSuffix) || method.name.endsWith(strippedSuffix);
+            if (patched && method.desc.equals(descriptor)) {
                 for (AbstractInsnNode instruction : method.instructions) {
-                    if (instruction instanceof MethodInsnNode call && call.name.contains(patch.injector())) {
+                    if (instruction instanceof MethodInsnNode call && call.name.contains(injector)) {
                         return true;
                     }
                 }
             }
         }
         return false;
+    }
+
+    /** Whether one of the patch's injectors is called by the method it is made in. */
+    static boolean lands(ClassNode targetClass, Patch patch, Patch.Landing landing) {
+        return calls(targetClass, patch.modId(), landing.handler(), patch.shapeOf(landing.handler()).descriptor(), landing.injector());
     }
 
     private static String version(String modId) {

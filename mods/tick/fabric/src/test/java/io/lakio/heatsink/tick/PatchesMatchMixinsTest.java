@@ -71,12 +71,16 @@ class PatchesMatchMixinsTest {
 
     /** The patch's injector method, named as the patch names it. */
     private static MethodNode injectorOf(ClassNode mixin, Patch patch) {
+        return injectorNamed(mixin, patch.injector());
+    }
+
+    private static MethodNode injectorNamed(ClassNode mixin, String name) {
         for (MethodNode method : mixin.methods) {
-            if (method.name.equals(patch.injector())) {
+            if (method.name.equals(name)) {
                 return method;
             }
         }
-        throw new AssertionError(mixin.name + " has no method " + patch.injector());
+        throw new AssertionError(mixin.name + " has no method " + name);
     }
 
     private static AnnotationNode targetHandlerOf(MethodNode injector) {
@@ -119,18 +123,28 @@ class PatchesMatchMixinsTest {
     @Test
     void eachMixinTargetsTheMethodItsPatchChecks() throws IOException {
         for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
+          for (Patch.Landing landing : patch.landings()) {
             ClassNode mixin = mixinClass(patch.mixin());
-            MethodNode injector = injectorOf(mixin, patch);
+            MethodNode injector = injectorNamed(mixin, landing.injector());
             AnnotationNode targetHandler = targetHandlerOf(injector);
+            Shape shape = patch.shapeOf(landing.handler());
 
             if (targetHandler != null) {
-                assertEquals(patch.foreignMixin(), value(targetHandler, "mixin"), patch.mixin());
-                assertEquals(patch.handler(), value(targetHandler, "name"), patch.mixin());
+                assertEquals(patch.foreignMixin(), value(targetHandler, "mixin"), landing.injector());
+                assertEquals(landing.handler(), value(targetHandler, "name"), landing.injector());
+                // A redirect in a handler: the call it takes is one the handler's shape holds.
+                AnnotationNode redirection = injectorAnnotation(injector);
+                if (redirection.desc.endsWith("/Redirect;")) {
+                    Object at = value(redirection, "at");
+                    String target = (String) value((AnnotationNode) (at instanceof List<?> list ? list.get(0) : at), "target");
+                    String call = target.substring(1).replaceFirst(";", ".");
+                    assertTrue(shape.start().stream().anyMatch(token -> token.endsWith(" " + call)), landing.injector() + ": " + call);
+                }
             } else {
                 AnnotationNode declaration = annotation(annotations(mixin.visibleAnnotations, mixin.invisibleAnnotations), MIXIN);
                 assertEquals(List.of(patch.foreignMixin()), value(declaration, "targets"), patch.mixin());
                 AnnotationNode injection = injectorAnnotation(injector);
-                assertEquals(List.of(patch.handler() + patch.handlerDescriptor()), value(injection, "method"), patch.mixin());
+                assertEquals(List.of(landing.handler() + shape.descriptor()), value(injection, "method"), patch.mixin());
                 // The call the injector targets is one the checked shape holds: "Lowner;nameDesc" as a call token's tail.
                 // One @At for @Redirect, a list of them for the injectors that take several.
                 // An injector at the method's head has no call: its place is the start the shape holds.
@@ -139,7 +153,27 @@ class PatchesMatchMixinsTest {
                 if (!"HEAD".equals(value(place, "value"))) {
                     String target = (String) value(place, "target");
                     String call = target.substring(1).replaceFirst(";", ".");
-                    assertTrue(patch.shapes().get(0).start().stream().anyMatch(token -> token.endsWith(" " + call)), patch.mixin() + ": " + call);
+                    assertTrue(shape.start().stream().anyMatch(token -> token.endsWith(" " + call)), patch.mixin() + ": " + call);
+                }
+            }
+          }
+        }
+    }
+
+    // An injector the patch does not name is checked by nothing: not by these tests, not by the plugin when it
+    // looks whether the patch landed. With require = 0, a wrong name in it would drop it without a word.
+    @Test
+    void everyInjectorOfAMixinIsOneItsPatchNames() throws IOException {
+        for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
+            List<String> named = patch.landings().stream().map(Patch.Landing::injector).toList();
+            for (MethodNode method : mixinClass(patch.mixin()).methods) {
+                boolean injects = false;
+                for (AnnotationNode annotation : annotations(method.visibleAnnotations, method.invisibleAnnotations)) {
+                    injects |= annotation.desc.startsWith("Lorg/spongepowered/asm/mixin/injection/") && annotation.values != null
+                            && annotation.values.contains("method");
+                }
+                if (injects) {
+                    assertTrue(named.contains(method.name), patch.mixin() + ": " + method.name + " is an injector its patch does not name");
                 }
             }
         }
@@ -164,10 +198,11 @@ class PatchesMatchMixinsTest {
         for (Patch patch : handlerPatches()) {
             ClassNode mixin = mixinClass(patch.mixin());
             AnnotationNode declaration = annotation(annotations(mixin.visibleAnnotations, mixin.invisibleAnnotations), MIXIN);
-            AnnotationNode injection = injectorAnnotation(injectorOf(mixin, patch));
-
             assertTrue((Integer) value(declaration, "priority") > 1000, patch.mixin());
-            assertEquals(List.of("@MixinSquared:Handler"), value(injection, "method"), patch.mixin());
+            for (Patch.Landing landing : patch.landings()) {
+                AnnotationNode injection = injectorAnnotation(injectorNamed(mixin, landing.injector()));
+                assertEquals(List.of("@MixinSquared:Handler"), value(injection, "method"), landing.injector());
+            }
         }
     }
 
@@ -177,9 +212,11 @@ class PatchesMatchMixinsTest {
     @Test
     void eachInjectorIsOneOfMixinsOwn() throws IOException {
         for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
-            String injection = injectorAnnotation(injectorOf(mixinClass(patch.mixin()), patch)).desc;
+            for (Patch.Landing landing : patch.landings()) {
+                String injection = injectorAnnotation(injectorNamed(mixinClass(patch.mixin()), landing.injector())).desc;
 
-            assertTrue(injection.startsWith("Lorg/spongepowered/asm/mixin/injection/"), patch.mixin() + ": " + injection);
+                assertTrue(injection.startsWith("Lorg/spongepowered/asm/mixin/injection/"), landing.injector() + ": " + injection);
+            }
         }
     }
 
@@ -190,11 +227,13 @@ class PatchesMatchMixinsTest {
     @Test
     void eachInjectorTakesTheParametersItsKindAllows() throws IOException {
         for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
-            MethodNode injector = injectorOf(mixinClass(patch.mixin()), patch);
+          for (Patch.Landing landing : patch.landings()) {
+            MethodNode injector = injectorNamed(mixinClass(patch.mixin()), landing.injector());
+            Shape shape = patch.shapeOf(landing.handler());
             List<String> taken = new ArrayList<>(List.of(Type.getMethodType(injector.desc).getArgumentTypes()).stream()
                     .map(PatchesMatchMixinsTest::naming).toList());
             taken.removeIf(type -> type.startsWith("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo"));
-            List<String> methods = new ArrayList<>(List.of(Type.getMethodType(patch.handlerDescriptor()).getArgumentTypes()).stream()
+            List<String> methods = new ArrayList<>(List.of(Type.getMethodType(shape.descriptor()).getArgumentTypes()).stream()
                     .map(PatchesMatchMixinsTest::naming).toList());
             // A handler's own callback info is not passed on to an injector in it.
             methods.removeIf(type -> type.startsWith("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo"));
@@ -204,8 +243,8 @@ class PatchesMatchMixinsTest {
                 Object at = value(injection, "at");
                 String target = (String) value((AnnotationNode) (at instanceof List<?> list ? list.get(0) : at), "target");
                 String call = target.substring(1).replaceFirst(";", ".");
-                String token = patch.shapes().get(0).start().stream().filter(candidate -> candidate.endsWith(" " + call)).findFirst()
-                        .orElseThrow(() -> new AssertionError(patch.mixin() + ": " + call + " is not in its shape"));
+                String token = shape.start().stream().filter(candidate -> candidate.endsWith(" " + call)).findFirst()
+                        .orElseThrow(() -> new AssertionError(landing.injector() + ": " + call + " is not in its shape"));
                 if (!token.startsWith("INVOKESTATIC ")) {
                     calls.add(naming(Type.getObjectType(target.substring(1, target.indexOf(';')))));
                 }
@@ -214,7 +253,8 @@ class PatchesMatchMixinsTest {
             List<String> withTheMethods = new ArrayList<>(calls);
             withTheMethods.addAll(methods);
             assertTrue(taken.equals(calls) || taken.equals(withTheMethods),
-                    patch.mixin() + " takes " + taken + ", neither " + calls + " nor " + withTheMethods);
+                    landing.injector() + " takes " + taken + ", neither " + calls + " nor " + withTheMethods);
+          }
         }
     }
 
@@ -222,16 +262,18 @@ class PatchesMatchMixinsTest {
     @Test
     void eachRedirectReturnsWhatItsCallReturns() throws IOException {
         for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
-            MethodNode injector = injectorOf(mixinClass(patch.mixin()), patch);
-            AnnotationNode injection = injectorAnnotation(injector);
-            if (!injection.desc.endsWith("/Redirect;")) {
-                continue;
-            }
-            Object at = value(injection, "at");
-            String target = (String) value((AnnotationNode) (at instanceof List<?> list ? list.get(0) : at), "target");
+            for (Patch.Landing landing : patch.landings()) {
+                MethodNode injector = injectorNamed(mixinClass(patch.mixin()), landing.injector());
+                AnnotationNode injection = injectorAnnotation(injector);
+                if (!injection.desc.endsWith("/Redirect;")) {
+                    continue;
+                }
+                Object at = value(injection, "at");
+                String target = (String) value((AnnotationNode) (at instanceof List<?> list ? list.get(0) : at), "target");
 
-            assertEquals(naming(Type.getReturnType(target.substring(target.indexOf('(')))), naming(Type.getReturnType(injector.desc)),
-                    patch.mixin());
+                assertEquals(naming(Type.getReturnType(target.substring(target.indexOf('(')))), naming(Type.getReturnType(injector.desc)),
+                        landing.injector());
+            }
         }
     }
 
@@ -287,7 +329,8 @@ class PatchesMatchMixinsTest {
             "net/minecraft/class_1299", "net/minecraft/world/entity/EntityType",
             "net/minecraft/class_2338", "net/minecraft/core/BlockPos",
             "net/minecraft/class_4050", "net/minecraft/world/entity/Pose",
-            "net/minecraft/class_1309", "net/minecraft/world/entity/LivingEntity");
+            "net/minecraft/class_1309", "net/minecraft/world/entity/LivingEntity",
+            "net/minecraft/class_4048", "net/minecraft/world/entity/EntityDimensions");
 
     /** A parameter type in Mojang's names. */
     private static String naming(Type type) {
