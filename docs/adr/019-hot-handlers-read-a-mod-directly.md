@@ -1,0 +1,23 @@
+# ADR-019 — A hot patch reads the targeted mod directly, not through a method handle or an early return
+
+**Date**: 2026-12-15 · **Status**: accepted · **Amends**: ADR-007 and ADR-008, on how a patch reads the targeted mod and on its injector
+
+ADR-007 has a patch read another mod's value by name, through reflection kept in a method handle, so that the patch steps aside when the value cannot be read. ADR-008's first patches inject at the head of the other mod's handler and return early. Both are right where the patched code runs a few hundred times a tick. Measured at 1 ms in Wildcrest (R-21, `docs/journal/2026-12-14-r21-entity-handlers.md`), both cost more than they saved where it runs thousands of times:
+
+- Tick's own check of apoli's attribute powers, an `@Inject` at the head of apoli's handler that read apoli through two method handles, was 2.5 % of the server thread, all of it in the injected handler itself, on 5450 attribute reads a tick. The handlers of other mods are merged into the game's largest methods (`Entity.tick`, an attribute's read), where the JIT no longer folds a method handle's call into the code around it; and an `@Inject` that returns early allocates its callback object and boxes the value it returns, on every call.
+- The same handler answered through a `@Redirect` of the call it makes, the owner's table kept in a field beside the attribute, and a shared empty list: 0.83 % for apoli's whole handler. A pose test of apoli's read from the entity's field in its caller, instead of a method handle in the test: 0.53 % to nothing.
+
+So, for a patch of code that runs thousands of times a tick or a frame:
+
+- **It reads the targeted mod's members directly.** A field or method another mod's mixin merged into a game class is read by a `@Shadow` in a mixin on that class (`remap = false`), a value the patched code already computed by the injector's own parameters. A method handle stays for what runs once per object or less: resolving a table to keep, a path taken for the few entities that do hold a power.
+- **It steps aside by its shapes.** A `@Shadow` that is not there fails the mixin when the class loads, so it cannot step aside by itself. Every member a patch shadows is named by a shape the patch holds (ADR-007; the shapes of the mod's other classes since R-21), so a version of the mod without it leaves the patch out before the mixin applies. What stays is another mod removing the targeted mod's mixin from the class: the targeted mod is then broken on its own.
+- **It prefers an injector that allocates nothing.** A `@Redirect` of a call inside the handler, which hands back a value the handler's own code then finishes on, over an `@Inject` that cancels: the callback object and the boxed return value are per call. An `@Inject` at the head stays right for a handler that runs a few hundred times a tick, where it is the simplest patch.
+- **What a kept value rests on is in the patch's journal**: who else holds it, so that keeping it retains nothing new (apoli's own `AttributeMap` holds the owner strongly), and what makes it change.
+
+Also from the same measure, a fact for the next patches: Java 21 answers a type test against an interface (`instanceof`, a cast) by walking the class's interfaces, and the pack's mixins add 48 interfaces to `Entity`, 37 to `LivingEntity`, 47 to `Player`, so a creature carries more than a hundred. A patch does not add an interface to those classes to read a value, and a mod's test against one of its interfaces on an entity is a cost a patch can remove.
+
+Rejected:
+
+- Keeping method handles everywhere, for the one way of stepping aside: 2.5 % of the server thread for a check meant to save time.
+- A compile dependency on the targeted mod, or a stub of its classes, to call it directly: ADR-007 holds, a patch names the other mod's members as strings.
+- An interface added to the game's class to reach the other mod's field (an accessor mixin): one more interface on classes whose type tests already walk a hundred.

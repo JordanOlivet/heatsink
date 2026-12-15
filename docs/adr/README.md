@@ -14,8 +14,8 @@ One file per structuring decision, `NNN-title.md`. This index has one line per d
 | [004](004-the-check.md) | The check: ratchet, Error Prone, ruff, no layout formatter | 2026-12-07 | active |
 | [005](005-ci.md) | CI: thin callers of the shared Gradle workflow | 2026-12-07 | active |
 | [006](006-measured-in-wildcrest.md) | Every patch is measured in Wildcrest's play bench | 2026-12-07 | active, amended by 011 |
-| [007](007-a-patch-applies-where-it-fits.md) | A patch applies where it fits, whatever the targeted mod's version | 2026-12-07 | active, amended by 008, 014 |
-| [008](008-mixinsquared-for-other-mods-handlers.md) | MixinSquared, inside Tick's jar, to patch other mods' mixin handlers | 2026-12-07 | active, amended by 010 |
+| [007](007-a-patch-applies-where-it-fits.md) | A patch applies where it fits, whatever the targeted mod's version | 2026-12-07 | active, amended by 008, 014, 019 |
+| [008](008-mixinsquared-for-other-mods-handlers.md) | MixinSquared, inside Tick's jar, to patch other mods' mixin handlers | 2026-12-07 | active, amended by 010, 019 |
 | [009](009-versioning-and-release.md) | Versioning and release: SemVer per mod, tags per mod, published by CI | 2026-12-07 | active, amended by 016 |
 | [010](010-tick-patches-a-mods-own-method-too.md) | Tick patches a mod's own method too, its injector not required | 2026-12-07 | active |
 | [011](011-the-games-own-code-as-deep-as-a-profile-justifies.md) | Heatsink also optimizes the game's own code, as deep as a profile justifies | 2026-12-09 | active, amended by 018 |
@@ -26,3 +26,4 @@ One file per structuring decision, `NNN-title.md`. This index has one line per d
 | [016](016-a-new-mod-is-played-in-wildcrest-first.md) | A new mod is played in Wildcrest first; the author decides when it goes to the stores | 2026-12-09 | active |
 | [017](017-tick-fixes-what-a-performance-mod-breaks.md) | Tick also fixes another mod's code that a performance mod breaks | 2026-12-14 | active |
 | [018](018-small-narrow-patches-count-together.md) | Small narrow patches count, and are measured together | 2026-12-14 | active |
+| [019](019-hot-handlers-read-a-mod-directly.md) | A hot patch reads the targeted mod directly, not through a method handle or an early return | 2026-12-15 | active |
