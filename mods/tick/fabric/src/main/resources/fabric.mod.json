@@ -23,5 +23,12 @@
         "minecraft": "${minecraft_version}",
         "java": ">=${java_version}",
         "heatsink_core": ">=${core_version}"
+    },
+    "custom": {
+        "mc-publish": {
+            "dependencies": [
+                "heatsink_core(embedded)#(ignore)"
+            ]
+        }
     }
 }

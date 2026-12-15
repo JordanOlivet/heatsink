@@ -10,7 +10,7 @@
 
 Every step runs even when one fails, so one run shows everything to fix: the file size
 ratchet, the ADR numbers, the white space hygiene, the roadmap, the static analysis of the
-Python tools, and the unit tests of each mod, whose compilation runs the static analysis of the
+Python tools, Core's version against the releases, and the unit tests of each mod, whose compilation runs the static analysis of the
 Java code. Exit code 1 when a step failed.
 """
 from __future__ import annotations
@@ -53,6 +53,7 @@ STEPS: list[tuple[str, list[str], Path]] = [
     ("white space", [*RATCHET, "whitespace", *SOURCE_PATHSPECS], REPO),
     ("roadmap", [*RATCHET, "roadmap", "docs/ROADMAP.md"], REPO),
     ("Python analysis", [*RUFF, "check", "."], REPO),
+    ("Core's version", [sys.executable, "tools/core_version.py"], REPO),
     # Core (ADR-020) has no Gradle wrapper of its own: it is built, and tested, as a build Tick includes.
     ("Java analysis and unit tests, core", *gradle("mods/tick", ":core:test")),
     *[(f"Java analysis and unit tests, {Path(build).name}", *gradle(build, "test")) for build in GRADLE_BUILDS],

@@ -8,6 +8,12 @@ plugins {
     id 'net.ltgt.errorprone' version '5.2.0'
 }
 
+// A release builds a mod with -Pversion=<the tag's>, which Gradle passes on to the builds it includes: Core would be
+// stamped with the mod's version, and Fabric would pick among the embedded Cores by it. Core's own file is right.
+var ownProperties = new Properties()
+file('gradle.properties').withInputStream { ownProperties.load(it) }
+version = ownProperties.version
+
 java {
     toolchain.languageVersion = JavaLanguageVersion.of(java_version)
 }
