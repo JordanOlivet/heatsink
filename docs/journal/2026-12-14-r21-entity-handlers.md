@@ -147,3 +147,41 @@ Left as it is:
 - If apoli's static listing could not be reached although its shape fits, the redirect cannot hand the call back: it fails with a message on the first owner that holds a power, rather than drop the power silently.
 
 Seen in these profiles for later: apoli sets an attribute's owner again on every lookup, a new weak reference each time (`setAttributeInstanceOwner`, three handlers, 0.9 to 1.3 % of the thread), the pattern of step 4; the component's lookup through Cardinal Components (0.5 %); and Tick's entity type patch of step 4, 0.6 to 0.8 %, all in apoli's thread local.
+
+## Step 8: the pack on a newer Java
+
+Step 7 found that Java 21 walks a class's interfaces on a type test against one, and that a creature of the pack carries more than a hundred; Java 23 answers by a hashed lookup. The trial, on the user's word: the play bench on Java 25 (Temurin 25.0.3) against the launcher's Java 21.
+
+Wildcrest's bench got two options for it (`0da94ed`, `c44ec50`, `15582bc`, `018e7d9` on its `main`, their tests seen failing first): `--java <java.exe>` runs the game on another Java, and `--add-config <file>` puts a config file in the bench's copy only.
+
+The pack does not run on Java 25, nor on any Java from 22 on:
+
+- Fabric Loader refuses it first: Cobblemon 1.8.4 asks for Java 21 exactly. The line can be lifted in the bench's copy (`fabric_loader_dependencies.json`, the pack's own with one more override).
+- With the line lifted the game freezes while it loads: Cobblemon's battle engine runs on GraalVM 22.3, whose Truffle calls `sun.misc.Unsafe.ensureClassInitialized`, a method Java 22 removed (`NoSuchMethodError` in the thread `Cobblemon Showdown`, the log still for five minutes after it).
+
+So Cobblemon's line is a real one, and the trial stops there: no measure on a newer Java while the pack has this Cobblemon. The two bench options stay, for the day it can be tried again. A first launch showed a trap of the bench itself: Fabric Loader's refusal opens a window and waits, so the game never ends by itself and the bench holds its lock until its timeout; the stuck game had to be stopped by hand.
+
+## Step 9: three more levers, one kept
+
+On the user's word, the next levers of step 6 and of step 7's profiles. Each was bound from the recorded samples first, then written, then measured in one profiled game (`2026-12-15-1735`, 7835 samples) against the game before (`2026-12-15-1617`).
+
+| Lever | Before | After | Verdict |
+|-|-|-|-|
+| AdditionalEntityAttributes' hitbox sizes (in Medieval Origins): six attribute lookups per living entity per tick; the five instances kept on the entity | 1.31 % | 0.77 % | kept: 0.54 point |
+| Eternal Starlight's armor pieces: a list of four made and walked per living entity per tick; an empty list for an entity that wears none | 1.84 % for its whole tick, 0.99 % read as the list | 1.93 % for its whole tick, 0.11 % as the list | not kept: the list's share went, the method's did not move |
+| apoli's attribute owners: a new weak reference stored on each lookup; the one held kept for the same owner | 0.71 % | 0.61 % | not kept: under ADR-018's 0.3 % |
+
+What the two that failed show: on these per-entity handlers the cost is the first read, in a tick, of an entity's own objects (its attribute map, its stacks, the weak reference an attribute holds), which the processor has to fetch; removing the instructions that happened to make that first read moves the fetch to the next instruction that needs the same object. Eternal Starlight's time moved from the list's iterator into the method itself; apoli's from the allocation of a reference into the read of the one held. A lever on such a handler pays only when it removes the read of an object nothing else in the tick reads: AdditionalEntityAttributes' six lookups in the attribute map went, and what stays under its sizes is apoli's read of its weak reference to the owner in each of the six values (0.54 %). The earlier patches removed work, not reads: allocations, method handles, an interface test, a callback per call.
+
+The kept patch (`AeaKeptHitboxMixin`, four `@Redirect`s in the mod's two handlers in `LivingEntity`, through MixinSquared): the width and the height asked of this very entity are computed from five `AttributeInstance`s kept in fields on the entity (ADR-019), with the mod's own arithmetic (`ScaledSize`: each value held between a sixteenth and sixteen, one for an attribute the entity does not have, the product of the base and the three values, left to right, held between the same bounds), held against the mod's computation as its bytecode reads, to the last bit, in `ScaledSizeTest` (seen failing on a stub). An instance is kept once the entity has it, an absent one asked again; the mod's five attributes are read by name once (`AeaAttributes`), and its own two methods answer through a method handle for an entity that is not this one or when the attributes could not be read. It rests on an entity's instance of an attribute staying the same once made: the game's `AttributeMap` makes it in `getInstance` and never removes it (`assignAllValues`, `assignBaseValues` and `load` go through `getInstance`), and no mod of the pack removes or replaces one (the review read the three that touch the map: two only read, one unwraps a holder). A mod that rebuilt an entity's attribute map would leave the kept instances stale: no check holds that, it is what the patch rests on.
+
+Not written, bound from the samples or read in the jar (step 6's agent): Thermoo's kept settings (0.60 %, a map lookup per effect per tick, the same first read), Mekanism's event post (0.39 %, most of it its radiation listener), Accessories (its holder read twice: skipping one changes the access record of a cache that expires), Goblin Traders (0.47 %, of which the regular expression 0.20 %).
+
+Tried and removed with the two levers: a shape that is a run of instructions inside a long method (`Shape.within`, for Eternal Starlight's method of 1300 instructions), and the mixin tests' cases for a method a mod's mixin merges into a game class and for a redirected construction. They come back with the first patch that needs them.
+
+Review of step 9 (an agent without the session's context, on the build with the three levers): no parity defect in any of them. For the patch kept, fixed after it, each with a test seen failing:
+
+- Three of its four injectors were tied to nothing: the plugin and the mixin tests read only the one the patch is named by, so a wrong name in another would have dropped it without a word (`require = 0`). A `Patch` now lists its other injectors with the method each is made in (`alsoInjecting`); the plugin says when one did not land; the mixin tests hold the target, the parameters and the return type of every injector a mixin has, and refuse an injector its patch does not name (seen failing with one left out of the list, and with a planted `Entity` parameter in a second injector). Holding them all at once showed a class missing from the tests' table of names, which the three unchecked injectors had hidden.
+- The mixin's own glue (which attribute, in which order, in which field) is out of a unit test's reach: with `HEATSINK_TICK_VERIFY=1` in the environment, each kept size is also asked of the mod and compared to the last bit. One play game with it (`2026-12-15-1757`, not a measure): `AdditionalEntityAttributes' hitbox sizes compared 4800000, different 0`, on the server and the render threads, the patch's line in the log and no injector reported missing.
+
+Left as it is: `ShapesFitTargetModsTest` reads the first jar that holds a class, and the pack nests AdditionalEntityAttributes twice (1.8.0 in apoli and Mythic Metals, 2.0.0 in Medieval Origins, the one loaded); the two patched classes are the same in both today. The plugin is at 480 lines of 600: the next patch's shapes need its table of patches extracted first.
