@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.function.IntPredicate;
 import org.junit.jupiter.api.Test;
 
 /** The copy of apoli's slot numbers gives what the set gives, without boxing a number twice. */
@@ -49,16 +50,22 @@ class FrozenSlotsTest {
         FrozenSlots frozen = (FrozenSlots) FrozenSlots.of(slots());
         int[] asked = {0};
 
-        IntSet first = frozen.keeping(slot -> {
+        IntPredicate hand = slot -> {
             asked[0]++;
             return slot == 98;
-        });
-        IntSet second = frozen.keeping(slot -> {
-            asked[0]++;
-            return slot == 98;
-        });
+        };
+        IntSet first = frozen.keeping(hand);
+        IntSet second = frozen.keeping(hand);
         assertSame(first, second);
         assertEquals(frozen.size(), asked[0]);
+    }
+
+    @Test
+    void anotherTestKeepsItsOwnNumbers() {
+        FrozenSlots frozen = (FrozenSlots) FrozenSlots.of(slots());
+
+        assertEquals(List.of(98), walked(frozen.keeping(slot -> slot == 98)));
+        assertEquals(List.of(99), walked(frozen.keeping(slot -> slot == 99)));
     }
 
     @Test

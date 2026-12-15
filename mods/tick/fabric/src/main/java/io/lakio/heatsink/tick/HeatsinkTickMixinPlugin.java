@@ -44,10 +44,8 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
             "(Lnet/minecraft/class_5281;Lnet/minecraft/class_2791;Lnet/minecraft/class_5138;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V",
             List.of("ALOAD 0", "ICONST_0", "PUTFIELD " + BCLIB_MIXIN + ".bclib_featureIteratorSeed", "RETURN"));
 
-    // Read from Extra Spell Attributes 1.6.0 and apoli 2.12.0-pre.3 (inside Origins 1.13.0-pre.3), the
-    // versions Wildcrest ships (2026-12-07), in the game's intermediary names, as in their jars. Each shape is
-    // what the patch's reasoning rests on; ShapesFitTargetModsTest holds them against those jars.
-    // Package-private for the tests, which tie each entry to its mixin and to the jars.
+    // apoli's InventoryUtil, read from apoli 2.12.0-pre.3 (2026-12-15): forEachStack whole, the lambda that lists an
+    // entity's inventory power types, and getAllSlots.
     private static final Shape APOLI_FOR_EACH_STACK = new Shape("forEachStack",
             "(Lnet/minecraft/class_1297;Ljava/util/function/Consumer;)V", List.of(
                     "ALOAD 0", "INVOKESTATIC " + INVENTORY_UTIL + ".getSelectedHotBarSlot(Lnet/minecraft/class_1297;)Ljava/util/OptionalInt;",
@@ -92,6 +90,10 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                     "INVOKEINTERFACE " + INT_SET + ".addAll(Lit/unimi/dsi/fastutil/ints/IntCollection;)Z", "POP", "GOTO",
                     "GETSTATIC " + INVENTORY_UTIL + ".ALL_SLOTS", "ARETURN"));
 
+    // Read from Extra Spell Attributes 1.6.0 and apoli 2.12.0-pre.3 (inside Origins 1.13.0-pre.3), the
+    // versions Wildcrest ships (2026-12-07), in the game's intermediary names, as in their jars. Each shape is
+    // what the patch's reasoning rests on; ShapesFitTargetModsTest holds them against those jars.
+    // Package-private for the tests, which tie each entry to its mixin and to the jars.
     static final Map<String, Patch> PATCHES = List.of(
             // The handler acts only when the attribute is above zero and the effect is there, both branches
             // leaving to its return otherwise, and reads nothing else first: without the effect it does nothing.
@@ -151,6 +153,8 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                             + " and only the equipment's for an entity that keeps the game's slots"),
             // The same method's end: the list of inventory power types comes from the lambda, the component's
             // active power types of that class, and an empty list leaves nothing to do before the return.
+            // That the component lists its power types by walking its table of powers alone, and that getOptional
+            // wraps getNullable, was read in the jar (PowerHolderComponent and its Impl), not checked here.
             new Patch("ApoliNoInventoryPowersMixin", "apoli", "io.github.apace100.apoli.util.InventoryUtil",
                     "forEachStack", List.of(APOLI_FOR_EACH_STACK, APOLI_INVENTORY_POWERS),
                     "heatsink$noInventoryPower",

@@ -1,6 +1,7 @@
 package io.lakio.heatsink.tick;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -18,31 +19,31 @@ class ClassAnswersTest {
     }
 
     @Test
-    void itAnswersAsTheRuleDoesEvenWhereClassesShareAPlace() {
-        // Two places for twelve classes: most of them push another out, again and again.
-        ClassAnswers answers = new ClassAnswers(2, ClassAnswersTest::truth);
-        for (int round = 0; round < 3; round++) {
-            for (Class<?> type : CLASSES) {
-                assertEquals(truth(type), answers.test(type), type.getName());
-            }
-        }
+    void aClassNeverMetIsUnknown() {
+        assertEquals(ClassAnswers.UNKNOWN, new ClassAnswers(64).known(String.class));
     }
 
     @Test
-    void aClassMetBeforeDoesNotAskTheRuleAgain() {
-        int[] asked = {0};
-        ClassAnswers answers = new ClassAnswers(64, type -> {
-            asked[0]++;
-            return truth(type);
-        });
-        for (int round = 0; round < 5; round++) {
-            assertEquals(true, answers.test(Integer.class));
+    void aKeptAnswerIsReadBack() {
+        ClassAnswers answers = new ClassAnswers(64);
+        answers.keep(Integer.class, true);
+        answers.keep(String.class, false);
+
+        assertEquals(ClassAnswers.YES, answers.known(Integer.class));
+        assertEquals(ClassAnswers.NO, answers.known(String.class));
+    }
+
+    @Test
+    void aClassPushedOutOfASharedPlaceIsUnknownNeverWrong() {
+        // Two places for twelve classes: most of them push another out, again and again.
+        ClassAnswers answers = new ClassAnswers(2);
+        for (int round = 0; round < 3; round++) {
+            for (Class<?> type : CLASSES) {
+                int before = answers.known(type);
+                assertTrue(before == ClassAnswers.UNKNOWN || before == (truth(type) ? ClassAnswers.YES : ClassAnswers.NO), type.getName());
+                answers.keep(type, truth(type));
+                assertEquals(truth(type) ? ClassAnswers.YES : ClassAnswers.NO, answers.known(type), type.getName());
+            }
         }
-        assertEquals(1, asked[0]);
-        for (int round = 0; round < 5; round++) {
-            assertEquals(false, answers.test(String.class));
-        }
-        // String may have pushed Integer out of a shared place, never the other way round here.
-        assertEquals(2, asked[0]);
     }
 }
