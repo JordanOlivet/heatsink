@@ -3,6 +3,7 @@ package io.lakio.heatsink.tick;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.util.concurrent.atomic.AtomicLong;
 import net.minecraft.core.Holder;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
@@ -25,6 +26,13 @@ public final class AeaAttributes {
     public static final Holder<Attribute> HITBOX_HEIGHT;
     /** Whether the five attributes were read: without them the mod's own computation answers. */
     public static final boolean READ;
+    /**
+     * Set by the environment variable HEATSINK_TICK_VERIFY=1, for a game that proves the patch: each kept size is
+     * also asked of the mod and compared to the last bit. A constant, so a game without it pays nothing.
+     */
+    public static final boolean VERIFY = "1".equals(System.getenv("HEATSINK_TICK_VERIFY"));
+    private static final AtomicLong COMPARED = new AtomicLong();
+    private static final AtomicLong DIFFERENT = new AtomicLong();
     /** (LivingEntity, double) double: the mod's own getHitboxWidth and getHitboxHeight. */
     private static final MethodHandle OWN_WIDTH;
     private static final MethodHandle OWN_HEIGHT;
@@ -72,6 +80,17 @@ public final class AeaAttributes {
         } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
             LOG.warn("cannot read AdditionalEntityAttributes' size attributes: its own hitbox sizes are kept", error);
             return null;
+        }
+    }
+
+    /** Counts one kept size against the mod's own, and says so: the first differences, then a count now and then. */
+    public static void compare(String size, double kept, double own) {
+        long compared = COMPARED.incrementAndGet();
+        if (Double.doubleToRawLongBits(kept) != Double.doubleToRawLongBits(own) && DIFFERENT.incrementAndGet() <= 10) {
+            LOG.error("AdditionalEntityAttributes' hitbox {} kept as {} where the mod computes {}", size, kept, own);
+        }
+        if (compared % 100_000 == 0) {
+            LOG.info("AdditionalEntityAttributes' hitbox sizes compared {}, different {}", compared, DIFFERENT.get());
         }
     }
 

@@ -33,6 +33,16 @@ class HandlerCallsInjectorTest {
         return target;
     }
 
+    // A patch with a second injector: each lands, or not, on its own.
+    @Test
+    void eachInjectorOfAPatchIsLookedForByItsOwnName() {
+        Patch two = PATCH.alsoInjecting("check", "heatsink$other");
+        ClassNode onlyTheFirst = merged("handler$hga000$some_mod$check", DESCRIPTOR, true);
+
+        assertTrue(HeatsinkTickMixinPlugin.lands(onlyTheFirst, two, two.landings().get(0)));
+        assertFalse(HeatsinkTickMixinPlugin.lands(onlyTheFirst, two, two.landings().get(1)));
+    }
+
     @Test
     void aMergedHandlerThatCallsTheInjectorIsPatched() {
         assertTrue(HeatsinkTickMixinPlugin.handlerCallsInjector(merged("handler$hga000$some_mod$check", DESCRIPTOR, true), PATCH));

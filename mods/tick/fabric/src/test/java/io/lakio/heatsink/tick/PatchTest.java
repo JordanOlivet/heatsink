@@ -64,6 +64,32 @@ class PatchTest {
         assertThrows(IllegalArgumentException.class, () -> patch().alsoRestingOn("mod.OtherClass", HANDLER));
     }
 
+    private static final Shape SECOND = new Shape("second", "(I)V", List.of("RETURN"));
+
+    private static Patch withTwoHandlers() {
+        return new Patch("Mixin", "mod", "mod.HandlerClass", "handler", List.of(HANDLER, SECOND), "injector", "what")
+                .alsoInjecting("handler", "another").alsoInjecting("second", "third");
+    }
+
+    @Test
+    void aPatchListsEveryInjectorWithItsHandlerTheNamedOneFirst() {
+        assertEquals(List.of(new Patch.Landing("handler", "injector"), new Patch.Landing("handler", "another"),
+                new Patch.Landing("second", "third")), withTwoHandlers().landings());
+        assertEquals(List.of(new Patch.Landing("handler", "injector")), patch().landings());
+    }
+
+    @Test
+    void aHandlersShapeIsFoundByItsName() {
+        assertEquals(SECOND, withTwoHandlers().shapeOf("second"));
+        assertEquals(HANDLER, withTwoHandlers().shapeOf("handler"));
+    }
+
+    // An injector in a method the patch holds no shape of would land in code nothing checked.
+    @Test
+    void anInjectorIntoAMethodWithoutAShapeIsRefused() {
+        assertThrows(IllegalArgumentException.class, () -> patch().alsoInjecting("unknown", "another"));
+    }
+
     // The patched method's own class keeps its own check: the other class's shapes are not asked of it.
     @Test
     void theHandlersClassIsCheckedOnItsOwnShapes() {

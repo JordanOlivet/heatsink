@@ -44,29 +44,29 @@ abstract class AeaKeptHitboxMixin {
     // Not required (ADR-008): the plugin checks in postApply that it landed in the handler, and says so.
     @Redirect(method = "@MixinSquared:Handler", at = @At(value = "INVOKE", remap = false, target = WIDTH), require = 0)
     private double heatsink$keptHitboxWidthInTick(LivingEntity entity, double base) {
-        return heatsink$width(entity, base);
+        return heatsink$widthOf(entity, base);
     }
 
     @TargetHandler(mixin = HANDLERS, name = "additionalEntityAttributes$recalculateDimensions")
     @Redirect(method = "@MixinSquared:Handler", at = @At(value = "INVOKE", remap = false, target = HEIGHT), require = 0)
     private double heatsink$keptHitboxHeightInTick(LivingEntity entity, double base) {
-        return heatsink$height(entity, base);
+        return heatsink$heightOf(entity, base);
     }
 
     @TargetHandler(mixin = HANDLERS, name = "additionalEntityAttributes$modifyDimensions")
     @Redirect(method = "@MixinSquared:Handler", at = @At(value = "INVOKE", remap = false, target = WIDTH), require = 0)
     private double heatsink$keptHitboxWidthInDimensions(LivingEntity entity, double base) {
-        return heatsink$width(entity, base);
+        return heatsink$widthOf(entity, base);
     }
 
     @TargetHandler(mixin = HANDLERS, name = "additionalEntityAttributes$modifyDimensions")
     @Redirect(method = "@MixinSquared:Handler", at = @At(value = "INVOKE", remap = false, target = HEIGHT), require = 0)
     private double heatsink$keptHitboxHeightInDimensions(LivingEntity entity, double base) {
-        return heatsink$height(entity, base);
+        return heatsink$heightOf(entity, base);
     }
 
     @Unique
-    private double heatsink$width(LivingEntity entity, double base) {
+    private double heatsink$widthOf(LivingEntity entity, double base) {
         if (entity != (Object) this || !AeaAttributes.READ) {
             return AeaAttributes.ownWidth(entity, base);
         }
@@ -76,11 +76,15 @@ abstract class AeaKeptHitboxMixin {
                 ? heatsink$hitboxScale = entity.getAttribute(AeaAttributes.HITBOX_SCALE) : heatsink$hitboxScale);
         double hitbox = heatsink$value(heatsink$hitboxWidth == null
                 ? heatsink$hitboxWidth = entity.getAttribute(AeaAttributes.HITBOX_WIDTH) : heatsink$hitboxWidth);
-        return ScaledSize.of(base, width, scale, hitbox);
+        double kept = ScaledSize.of(base, width, scale, hitbox);
+        if (AeaAttributes.VERIFY) {
+            AeaAttributes.compare("width", kept, AeaAttributes.ownWidth(entity, base));
+        }
+        return kept;
     }
 
     @Unique
-    private double heatsink$height(LivingEntity entity, double base) {
+    private double heatsink$heightOf(LivingEntity entity, double base) {
         if (entity != (Object) this || !AeaAttributes.READ) {
             return AeaAttributes.ownHeight(entity, base);
         }
@@ -89,7 +93,11 @@ abstract class AeaKeptHitboxMixin {
                 ? heatsink$hitboxScale = entity.getAttribute(AeaAttributes.HITBOX_SCALE) : heatsink$hitboxScale);
         double hitbox = heatsink$value(heatsink$hitboxHeight == null
                 ? heatsink$hitboxHeight = entity.getAttribute(AeaAttributes.HITBOX_HEIGHT) : heatsink$hitboxHeight);
-        return ScaledSize.of(base, height, scale, hitbox);
+        double kept = ScaledSize.of(base, height, scale, hitbox);
+        if (AeaAttributes.VERIFY) {
+            AeaAttributes.compare("height", kept, AeaAttributes.ownHeight(entity, base));
+        }
+        return kept;
     }
 
     @Unique
