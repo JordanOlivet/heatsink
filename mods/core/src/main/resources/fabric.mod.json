@@ -1,0 +1,28 @@
+{
+    "schemaVersion": 1,
+    "id": "${mod_id}",
+    "version": "${version}",
+    "name": "${mod_name}",
+    "description": "${description}",
+    "authors": [
+        "${mod_author}"
+    ],
+    "contact": {
+        "homepage": "https://github.com/JordanOlivet/heatsink",
+        "sources": "https://github.com/JordanOlivet/heatsink",
+        "issues": "https://github.com/JordanOlivet/heatsink/issues"
+    },
+    "license": "${license}",
+    "environment": "*",
+    "depends": {
+        "fabricloader": ">=${fabric_loader_version}",
+        "java": ">=${java_version}"
+    },
+    "custom": {
+        "modmenu": {
+            "badges": [
+                "library"
+            ]
+        }
+    }
+}

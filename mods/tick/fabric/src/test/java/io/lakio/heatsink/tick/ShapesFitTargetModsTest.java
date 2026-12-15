@@ -3,6 +3,8 @@ package io.lakio.heatsink.tick;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
+import io.lakio.heatsink.core.Patch;
+import io.lakio.heatsink.core.Shape;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;

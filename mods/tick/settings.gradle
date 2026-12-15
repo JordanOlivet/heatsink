@@ -23,3 +23,6 @@ plugins {
 
 rootProject.name = 'tick'
 include('fabric')
+
+// Heatsink: Core (ADR-020), built from its sibling directory and embedded in the mod's jar.
+includeBuild('../core')
