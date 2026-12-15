@@ -3,6 +3,8 @@
 // nothing to remap. It is never released on its own.
 plugins {
     id 'java-library'
+    // The tests each mod runs on its own patches: PatchesMatchMixins, ShapesFitTargetMods.
+    id 'java-test-fixtures'
     id 'net.ltgt.errorprone' version '5.2.0'
 }
 
@@ -28,6 +30,7 @@ configurations {
     loaderLibraries
     compileOnly.extendsFrom(loaderLibraries)
     testImplementation.extendsFrom(loaderLibraries)
+    testFixturesCompileOnly.extendsFrom(loaderLibraries)
 }
 
 dependencies {
@@ -37,6 +40,8 @@ dependencies {
     loaderLibraries "org.ow2.asm:asm-util:${asm_version}"
     loaderLibraries "org.slf4j:slf4j-api:${slf4j_version}"
 
+    testFixturesApi platform('org.junit:junit-bom:5.11.3')
+    testFixturesApi 'org.junit.jupiter:junit-jupiter-api'
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
