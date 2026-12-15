@@ -24,7 +24,7 @@ States: `[ ]` todo, `[~]` in progress, `[x]` done and verified, `[-]` dropped (w
 - [ ] R-20 zfastnoise's aquifer (`refreshDistPosIdx`), 3.3 % of C2ME's workers with the compiler on: what it recomputes, read in its jar before any lever
 - [~] R-21 The other mods' handlers merged into `Entity` and `LivingEntity` (Cobblemon, Ice and Fire, Thermoo, Eternal Starlight), 27 to 31 % of the server thread (`docs/cost-map.md`): a profile handler by handler at the spawn, then Tick patches where one repeats for nothing
   - [x] R-21.1 A Tick patch of apoli's handler on `Entity.getType`, which stored the entity again on each call: from 1.94 % to 0.80 % of the server thread
-  - [x] R-21.2 Two Tick patches of apoli's item stack links, on each living entity's tick: the slot walk keeps the equipment's numbers for an entity that keeps the game's slots, and no inventory power is listed for an entity that holds none; from 1.79 % to 1.09 % of the server thread
+  - [x] R-21.2 Two Tick patches of apoli's item stack links, on each living entity's tick: the slot walk keeps the equipment's numbers for an entity that keeps the game's slots, and no inventory power is listed for an entity that holds none; from 1.79 % to 0.95 % of the server thread
 - [ ] R-9 The bench moves into Heatsink, the instance as a parameter, and Wildcrest calls it; an ADR supersedes ADR-006
 - [ ] R-22 The chunks bench's spread: its reference games ranged from 24.0 to 31.4 chunks/s (about 27 %, R-12), too wide for a small A/B; a fixed area generated to its end, or longer games, measured against that spread
 - [ ] R-10 The benches by resource

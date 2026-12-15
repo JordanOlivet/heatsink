@@ -66,7 +66,21 @@ Measured, one profiled play game each at 1 ms, the share of `updateItemStackHold
 | Before | `2026-12-15-0007` | 1.79 % | the walk's `getSlot`, hotbar test and equipment mapping about 0.9 %; the pipeline 0.19 % |
 | The walk alone, its class check a `ClassValue` | `2026-12-15-0108` | 1.54 % | the class check 0.23 % (the `ClassValue`'s walk from the class to its entry, cold memory with hundreds of entities of many classes); the pipeline 0.30 % |
 | Both patches, the class answers kept in an array (`ClassAnswers`) | `2026-12-15-0137` | 1.09 % | the redirect 0.05 %; the power check and its callback 0.08 % |
+| The same after the review's fixes | `2026-12-15-0200` | 0.95 % | the power check and its callback 0.05 %; no warning of the slot check in the log |
 
-0.70 point removed. What stays is the equipment itself: the seven slots read (`Mob.getItemBySlot`, where Accessories hooks its cosmetic lookup, 0.28 %), the slot accesses made, and the villagers' and the player's full walks. The three games ran on three templates of the Quests session's changes (data and quest book), the scenes and the pack's mods the same.
+0.7 to 0.8 point removed (1.09 % and 0.95 % in the two last games, the same code on the measured path). What stays is the equipment itself: the seven slots read (`Mob.getItemBySlot`, where Accessories hooks its cosmetic lookup, 0.28 %), the slot accesses made, and the villagers' and the player's full walks. The three games ran on three templates of the Quests session's changes (data and quest book), the scenes and the pack's mods the same.
 
 Tests: `FrozenSlotsTest` (the kept numbers in the set's order, worked out once), `ClassAnswersTest` (the rule's answers with twelve classes at two places, the rule asked once for a class met before), `ApoliPowerTableTest` (no component, an empty table, a table with a power, a table that cannot be read), each seen failing on a stub. `LivingSlots` and the two readers of apoli reach the game and apoli by name: the game's `patched` lines and the measured shares stand in for unit tests.
+
+Review (an agent without the session's context): no parity break in Wildcrest; it read the game's and apoli's bytecode and scanned the pack's 532 jars. Fixed after it, each with a test seen failing (a stub, or a planted bug):
+
+- The claim that no mod's code is merged into the game's `getSlot` was only read in the jars. It is now also checked in the game: at a class's first entity, `getSlot` must give the empty slot for every number that is no equipment, or the class keeps every number, with a warning (`LivingSlots.keepsTheGamesSlots`). The rule on the class itself is `KeptMethod`, with its tests (a plain subclass, an override, a class under an override, a covariant override, a class outside the base).
+- A class whose methods cannot be read (it names a type that is not there) keeps every number instead of failing the tick.
+- `PatchesMatchMixinsTest` holds the parameters an injector in a mod's own method captures (seen failing with a planted `LivingEntity` parameter).
+- `FrozenSlots.keeping` keeps the numbers of its last test, not of its first whatever comes after.
+
+Left as it is:
+
+- The cancel rests on apoli's component listing its power types from its table of powers alone, and on `getOptional` wrapping `getNullable`: read in the jar, said in the plugin's comment, not held by a shape, since a `Patch` holds the shapes of one class.
+- A shape's `INVOKEDYNAMIC` token does not name the lambda it calls; the lambda has its own shape, but nothing ties the two.
+- The slot check sees a class's behaviour at its first entity, not a later change by state in code merged into the game's `getSlot`; none exists in the pack.
