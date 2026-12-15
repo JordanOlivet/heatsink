@@ -107,3 +107,43 @@ An agent then read nine of the largest units in their jars. What an exact patch 
 Thermoo's effect predicates (1.2 %) build a loot context per call and depend on the entity's equipment: no exact lever. Seen in the samples and not read yet: Goblin Traders compiles a regular expression each tick to name its saved data (0.57 %, `Pattern.compile` under `GoblinTraderSpawner.get`). Tick's own check of apoli's attribute powers is still the largest unit of a mod's own code, 2.4 %, all in the handler itself; step 2's fast path was judged at 10 ms on 40 samples, and can be measured again at 1 ms.
 
 Summed by those estimates, the exact levers read here would remove about 2.5 to 3 points of the server thread, in patches of 0.15 to 0.7 point each.
+
+## Step 7: apoli's pose test, its listing of power types, and Tick's own attribute check
+
+On the user's word, the three levers of step 6 with the least effort. Two became patches, with a rework of a third; one was dropped before any code.
+
+**What the recorded samples bound.** Before writing, each lever's share was split in the two last games (16,024 samples): the pose test 0.90 %, all in the method itself; the listing of power types 1.46 %, of which the component's lookup 0.51 % stays and 0.95 % is the `Optional`, the lambda and the two lists; Soulslike Weaponry's despawn timer 0.80 %, of which 0.66 % is the first lookup in the entity's data, which no exact patch avoids: at most 0.14 % to remove, under ADR-018's 0.3 %, so it was not written.
+
+**Why the pose test is slow: interfaces.** It starts with `instanceof` against an interface apoli's mixin adds to `Entity`. Java 21 answers a type test against an interface by walking the class's list of interfaces. A count over the pack's 8775 mixin classes (their `@Mixin` targets and the interfaces they implement): 48 interfaces added to `Entity`, 37 to `LivingEntity`, 47 to `Player`, 12 to `Mob`, 19 to `ItemStack`; a creature carries more than a hundred. Every mod's cast of an entity to one of its interfaces pays that walk. Java 23 answers it by a hashed lookup (JDK-8180450): the pack on a newer Java is a trial to propose, not a patch.
+
+**A patch's other classes.** The reviews of steps 4 and 5 left "read in the jar, not checked" three times: a patch's reasoning rested on a method of another class than the patched one. `Patch.alsoRestingOn(class, shapes)` now holds those; the plugin reads each class and leaves the patch out when one no longer fits; `ShapesFitTargetModsTest` holds them against the jars. The patches of steps 4 and 5 got theirs (`EntityTypeMixin`'s two methods; the component's listing and `getOptional`).
+
+**The listing of power types** (`ApoliNoPowerTypesMixin`, an interface mixin, an `@Inject` at the head of apoli's static `PowerHolderComponent.getPowerTypes(Entity, Class, boolean)`): for an entity without a component, Guava's new `ArrayList`; for apoli's own component with an empty table, a new fastutil `ObjectArrayList`: the very lists apoli returns. An injector that returns early although the method is hot, because its callers are dozens of handlers (ADR-019). 1.46 % to 0.62 %, the component's lookup.
+
+**The pose test, and what the first patch of it showed.** The first patch injected at the head of `hasEntityPose` and read apoli's field through a method handle: 0.90 % to 0.53 %, all 0.53 % in the patch's own handler. Tick's own check of apoli's attribute powers showed the same: 2.5 % of the thread in its handler, unchanged by the faster listing under it. Both read apoli through method handles from handlers merged into the game's largest methods. Builds of the attribute handler, one profiled game each:
+
+| Build | apoli's attribute handler, whole | Of which Tick's code |
+|-|-|-|
+| An `@Inject` at the head, two method handles a read (Tick 0.1.1 to now) | 2.5 to 2.7 % | 2.3 to 2.5 % |
+| The same `@Inject`, the owner by a `@Shadow`, its table in fields (an experiment) | 1.8 % | 1.8 % |
+| A `@Redirect` of the handler's listing, the table in fields, a shared empty list (an experiment) | 0.83 % | 0.13 % |
+| The same with the table in a holder object read through a method reference | 1.67 % | 1.22 % |
+| The same with the table kept per thread, no method reference on a read (final) | 0.79 % | 0.24 % |
+
+So a method handle or an `invokedynamic` on each call is what cost, and after them the callback object and the boxed value of an injector that returns early: ADR-019. The final patches:
+
+- **The attribute handler** (`ApoliModifyAttributeMixin`): a `@Redirect` of the handler's call to the listing. An owner whose table of powers is empty, or none of whose ModifyAttribute power types targets the attribute, gets `NoPowerTypes.LIST`, a shared empty list whose stream answers the handler's `filter`, `flatMap` and `toList` with itself and an empty list, nothing allocated; another gets apoli's own list. The table is that of the entity the thread is reading, kept while its reads follow each other (`OwnerMemo`, per thread, the owner and the table held weakly, in one immutable entry). What stays in the handler is apoli's own read of its weak reference to the owner, 0.5 %.
+- **The pose test** (`ApoliEntityPoseMixin`): a `@Redirect` of the two calls in apoli's client handler at the end of `Entity.tick`, merged into `Entity`, to the comparison of the entity's field (a `@Shadow`) with the pose (`ApoliPose`, held against apoli's own expression in its test). 0.90 % to nothing. The handler is a client one: its patch is not applied on a dedicated server.
+
+Measured, the final build (`2026-12-15-1617`, 8707 samples, the template of 16:05) against the two games before the step: the pose test 0.90 % to 0.00 %, the listing 1.46 % to 0.62 %, apoli's attribute handler about 2.5 % to 0.79 %: about 3.5 points of the server thread. The log has the six `patched apoli` lines and no warning. The games between are the builds of the table above (`-1515`, `-1529`, `-1539`, `-1608`); the pack's data changed twice during the day (the Quests session's templates), the scenes and the mods the same.
+
+Review (an agent without the session's context), on the build of `-1608`: parity held on every path it read. Two real defects in the table kept on the attribute, both fixed by keeping it per thread and weakly: the game shares one instance of an attribute an entity never changed among all the entities of its type, so a table kept on the attribute pinned the last entity read, with its level and its server, after the world was left; and the server and client threads read those shared instances, so one thread's owner could be paired with another's table. Also fixed: a class named twice in what a patch rests on is refused; the listing that cannot be reached says so instead of failing on a null; tests hold a redirect's return type and that each member of the other mod a mixin shadows is named by a shape. Each new test was seen failing, on a stub or with a planted bug (four planted at once for the last ones).
+
+Left as it is:
+
+- A shape's token leaves out a field's type and the method an `invokedynamic` binds: `pose::equals` and the shadowed field's type are not held.
+- The parameter test does not check a callback's position, nor that an injector is static where its target is.
+- `ApoliPowerTable` and `ApoliPowers` reach apoli by name and have no unit test of that part; the game's `patched` lines and the measured shares stand in.
+- If apoli's static listing could not be reached although its shape fits, the redirect cannot hand the call back: it fails with a message on the first owner that holds a power, rather than drop the power silently.
+
+Seen in these profiles for later: apoli sets an attribute's owner again on every lookup, a new weak reference each time (`setAttributeInstanceOwner`, three handlers, 0.9 to 1.3 % of the thread), the pattern of step 4; the component's lookup through Cardinal Components (0.5 %); and Tick's entity type patch of step 4, 0.6 to 0.8 %, all in apoli's thread local.
