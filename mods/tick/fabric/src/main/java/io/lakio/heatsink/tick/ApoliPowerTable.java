@@ -80,6 +80,21 @@ public final class ApoliPowerTable {
         }
     }
 
+    /** The entity's table of powers, apoli's own component's, or null when there is none to read. */
+    public static Map<?, ?> tableOf(Object owner) {
+        if (COMPONENT == null) {
+            return null;
+        }
+        try {
+            Object component = COMPONENT.invokeExact((Entity) owner);
+            return component != null && component.getClass() == COMPONENT_IMPL ? (Map<?, ?>) POWERS.invokeExact(component) : null;
+        } catch (RuntimeException | Error thrown) {
+            throw thrown;
+        } catch (Throwable impossible) {
+            throw new IllegalStateException("apoli's getNullable declares no checked exception", impossible);
+        }
+    }
+
     /** The pure rule: no component; a table read and empty; anything else holds powers, as far as is known. */
     static int state(Object component, Map<?, ?> powers) {
         if (component == null) {
