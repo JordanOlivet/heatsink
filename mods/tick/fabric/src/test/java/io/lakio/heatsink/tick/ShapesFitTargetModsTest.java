@@ -79,6 +79,19 @@ class ShapesFitTargetModsTest {
                 }
             }
             assertTrue(patch.fits(handlerClass), patch.mixin() + " does not fit; the methods read: " + found);
+            for (String other : patch.elsewhere().keySet()) {
+                ClassNode otherClass = find(Path.of(folder), other);
+                assertTrue(otherClass != null, patch.mixin() + ": " + other + " is not in " + folder);
+                List<String> read = new ArrayList<>();
+                for (Shape shape : patch.elsewhere().get(other)) {
+                    for (MethodNode method : otherClass.methods) {
+                        if (method.name.equals(shape.method()) && method.desc.equals(shape.descriptor())) {
+                            read.add(method.name + ": " + Shape.tokens(method));
+                        }
+                    }
+                }
+                assertTrue(patch.fitsElsewhere(other, otherClass), patch.mixin() + " does not fit " + other + "; the methods read: " + read);
+            }
         }
         assumeTrue(checked > 0, "none of the targeted mods is in " + folder);
     }

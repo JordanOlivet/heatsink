@@ -44,6 +44,44 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
             "(Lnet/minecraft/class_5281;Lnet/minecraft/class_2791;Lnet/minecraft/class_5138;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V",
             List.of("ALOAD 0", "ICONST_0", "PUTFIELD " + BCLIB_MIXIN + ".bclib_featureIteratorSeed", "RETURN"));
 
+    // apoli's other classes the patches rest on, read from apoli 2.12.0-pre.3 (2026-12-15).
+    private static final String ENTITY_TYPE_MIXIN = "io/github/apace100/apoli/mixin/EntityTypeMixin";
+    private static final String POWER_HOLDER_IMPL = "io/github/apace100/apoli/component/PowerHolderComponentImpl";
+    private static final Shape[] APOLI_LINKED_ENTITY = {
+        new Shape("apoli$getEntity", "()Lnet/minecraft/class_1297;", List.of(
+                "ALOAD 0", "GETFIELD " + ENTITY_TYPE_MIXIN + ".apoli$currentEntity", "INVOKEVIRTUAL java/lang/ThreadLocal.get()Ljava/lang/Object;",
+                "CHECKCAST java/lang/ref/WeakReference", "ASTORE 1", "ALOAD 1", "IFNULL", "ALOAD 1",
+                "INVOKEVIRTUAL java/lang/ref/WeakReference.get()Ljava/lang/Object;", "CHECKCAST net/minecraft/class_1297", "ARETURN",
+                "ACONST_NULL", "ARETURN")),
+        new Shape("apoli$setEntity", "(Lnet/minecraft/class_1297;)V", List.of(
+                "ALOAD 0", "GETFIELD " + ENTITY_TYPE_MIXIN + ".apoli$currentEntity", "NEW java/lang/ref/WeakReference", "DUP", "ALOAD 1",
+                "INVOKESPECIAL java/lang/ref/WeakReference.<init>(Ljava/lang/Object;)V",
+                "INVOKEVIRTUAL java/lang/ThreadLocal.set(Ljava/lang/Object;)V", "RETURN"))};
+    /** The component is read through getNullable, which getOptional wraps. */
+    private static final Shape[] APOLI_COMPONENT_OF = {
+        new Shape("getOptional", "(Lnet/minecraft/class_1297;)Ljava/util/Optional;", List.of(
+                "ALOAD 0", "INVOKESTATIC " + POWER_HOLDER + ".getNullable(Lnet/minecraft/class_1297;)L" + POWER_HOLDER + ";",
+                "INVOKESTATIC java/util/Optional.ofNullable(Ljava/lang/Object;)Ljava/util/Optional;", "ARETURN"))};
+    /** The component lists its power types by walking its table of powers alone, into a new fastutil list. */
+    private static final Shape[] APOLI_LISTED_FROM_THE_TABLE = {
+        new Shape("getPowerTypes", "(Ljava/lang/Class;)Ljava/util/List;", List.of(
+                "ALOAD 0", "ALOAD 1", "ICONST_0",
+                "INVOKEVIRTUAL " + POWER_HOLDER_IMPL + ".getPowerTypes(Ljava/lang/Class;Z)Ljava/util/List;", "ARETURN")),
+        new Shape("getPowerTypes", "(Ljava/lang/Class;Z)Ljava/util/List;", List.of(
+                "NEW it/unimi/dsi/fastutil/objects/ObjectArrayList", "DUP",
+                "INVOKESPECIAL it/unimi/dsi/fastutil/objects/ObjectArrayList.<init>()V", "ASTORE 3",
+                "ALOAD 0", "GETFIELD " + POWER_HOLDER_IMPL + ".powers", "INVOKEINTERFACE java/util/Map.values()Ljava/util/Collection;",
+                "INVOKEINTERFACE java/util/Collection.iterator()Ljava/util/Iterator;", "ASTORE 4",
+                "ALOAD 4", "INVOKEINTERFACE java/util/Iterator.hasNext()Z", "IFEQ",
+                "ALOAD 4", "INVOKEINTERFACE java/util/Iterator.next()Ljava/lang/Object;",
+                "CHECKCAST io/github/apace100/apoli/power/type/PowerType", "ASTORE 5",
+                "ALOAD 1", "ALOAD 5", "INVOKEVIRTUAL java/lang/Class.isInstance(Ljava/lang/Object;)Z", "IFEQ",
+                "ALOAD 1", "ALOAD 5", "INVOKEVIRTUAL java/lang/Class.cast(Ljava/lang/Object;)Ljava/lang/Object;",
+                "CHECKCAST io/github/apace100/apoli/power/type/PowerType", "ASTORE 6",
+                "ILOAD 2", "IFNE", "ALOAD 6", "INVOKEVIRTUAL io/github/apace100/apoli/power/type/PowerType.isActive()Z", "IFEQ",
+                "ALOAD 3", "ALOAD 6", "INVOKEINTERFACE java/util/List.add(Ljava/lang/Object;)Z", "POP", "GOTO",
+                "ALOAD 3", "ARETURN"))};
+
     // apoli's InventoryUtil, read from apoli 2.12.0-pre.3 (2026-12-15): forEachStack whole, the lambda that lists an
     // entity's inventory power types, and getAllSlots.
     private static final Shape APOLI_FOR_EACH_STACK = new Shape("forEachStack",
@@ -111,8 +149,8 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                     "Extra Spell Attributes' dissolution check, on each read of a living entity's health, looks at the effect first"),
             // apoli's handler on Entity.getType: when the type is one of its linked types, it stores the entity
             // in the type and returns the type as it is. Read from apoli 2.12.0-pre.3 (Origins 1.13.0-pre.3,
-            // Wildcrest, 2026-12-15). That its apoli$setEntity stores a weak reference to the entity in a thread
-            // local, which apoli$getEntity reads back, was read in the jar (EntityTypeMixin), not checked here.
+            // Wildcrest, 2026-12-15). It rests on EntityTypeMixin: apoli$setEntity stores a weak reference to the
+            // entity in a thread local, which apoli$getEntity reads back.
             new Patch("ApoliSameEntityMixin", "apoli", "io.github.apace100.apoli.mixin.EntityMixin", "apoli$modifyTypeTag",
                     List.of(new Shape("apoli$modifyTypeTag", "(Lnet/minecraft/class_1299;)Lnet/minecraft/class_1299;", List.of(
                             "ALOAD 1", "INSTANCEOF " + LINKED_TYPE, "IFEQ", "ALOAD 1", "CHECKCAST " + LINKED_TYPE, "ASTORE 2",
@@ -120,7 +158,8 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                             "INVOKEINTERFACE " + LINKED_TYPE + ".apoli$setEntity(Lnet/minecraft/class_1297;)V",
                             "ALOAD 1", "ARETURN"))),
                     "heatsink$alreadyLinked",
-                    "apoli's entity type links, on each Entity.getType, stored again only for another entity"),
+                    "apoli's entity type links, on each Entity.getType, stored again only for another entity")
+                    .alsoRestingOn("io.github.apace100.apoli.mixin.EntityTypeMixin", APOLI_LINKED_ENTITY),
             // The handler lists the owner's ModifyAttribute power types, keeps those whose attribute is this one
             // (the lambda, by reference) and returns the value as it is when they give no modifier.
             new Patch("ApoliModifyAttributeMixin", "apoli", "io.github.apace100.apoli.mixin.EntityAttributeInstanceMixin",
@@ -153,12 +192,14 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                             + " and only the equipment's for an entity that keeps the game's slots"),
             // The same method's end: the list of inventory power types comes from the lambda, the component's
             // active power types of that class, and an empty list leaves nothing to do before the return.
-            // That the component lists its power types by walking its table of powers alone, and that getOptional
-            // wraps getNullable, was read in the jar (PowerHolderComponent and its Impl), not checked here.
+            // It rests on the component listing its power types by walking its table of powers alone, and on
+            // getOptional wrapping getNullable.
             new Patch("ApoliNoInventoryPowersMixin", "apoli", "io.github.apace100.apoli.util.InventoryUtil",
                     "forEachStack", List.of(APOLI_FOR_EACH_STACK, APOLI_INVENTORY_POWERS),
                     "heatsink$noInventoryPower",
-                    "apoli's item stack links, on each living entity's tick, list no inventory power for an entity that holds no power"),
+                    "apoli's item stack links, on each living entity's tick, list no inventory power for an entity that holds no power")
+                    .alsoRestingOn("io.github.apace100.apoli.component.PowerHolderComponent", APOLI_COMPONENT_OF)
+                    .alsoRestingOn("io.github.apace100.apoli.component.PowerHolderComponentImpl", APOLI_LISTED_FROM_THE_TABLE),
             // Puffish's own method (ADR-010): a positional random, three draws in [-2, 2] moving the block,
             // then the game's getBiome at the moved block, returned as it is. The answer is therefore one of
             // the quarts around the block, which the patch reads (Heatsink R-17). Read from Puffish's Biome
@@ -217,6 +258,21 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
             LOG.warn("{} {}: {}.{} no longer has the shape the patch was written against: the patch is left out",
                     patch.modId(), version(patch.modId()), patch.foreignMixin(), patch.handler());
             return false;
+        }
+        for (String other : patch.elsewhere().keySet()) {
+            ClassNode otherClass;
+            try {
+                otherClass = MixinService.getService().getBytecodeProvider().getClassNode(other);
+            } catch (ClassNotFoundException | IOException error) {
+                LOG.warn("cannot read {} of {}, which the patch of {}.{} rests on: the patch is left out",
+                        other, patch.modId(), patch.foreignMixin(), patch.handler(), error);
+                return false;
+            }
+            if (!patch.fitsElsewhere(other, otherClass)) {
+                LOG.warn("{} {}: {} no longer has the methods the patch of {}.{} rests on: the patch is left out",
+                        patch.modId(), version(patch.modId()), other, patch.foreignMixin(), patch.handler());
+                return false;
+            }
         }
         return true;
     }

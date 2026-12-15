@@ -1,6 +1,9 @@
 package io.lakio.heatsink.tick;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.objectweb.asm.tree.ClassNode;
 
 /**
@@ -19,9 +22,33 @@ import org.objectweb.asm.tree.ClassNode;
  * @param shapes the patched method's start first, then the other methods the patch relies on
  * @param injector the name of the patch's own injector method, looked for in the merged class
  * @param what what the patch does, for the log
+ * @param elsewhere the methods of the mod's other classes the patch's reasoning also rests on (what a getter it
+ *     reads back returns, what a method it skips does), by class
  */
 public record Patch(String mixin, String modId, String foreignMixin, String handler, List<Shape> shapes,
-                    String injector, String what) {
+                    String injector, String what, Map<String, List<Shape>> elsewhere) {
+
+    /** A patch whose reasoning rests on the patched method's class alone. */
+    public Patch(String mixin, String modId, String foreignMixin, String handler, List<Shape> shapes, String injector, String what) {
+        this(mixin, modId, foreignMixin, handler, shapes, injector, what, Map.of());
+    }
+
+    /** The same patch, also resting on these methods of another class of the mod (its binary name). */
+    public Patch alsoRestingOn(String className, Shape... methods) {
+        Map<String, List<Shape>> more = new LinkedHashMap<>(elsewhere);
+        more.put(className, List.of(methods));
+        return new Patch(mixin, modId, foreignMixin, handler, shapes, injector, what, Collections.unmodifiableMap(more));
+    }
+
+    /** Whether the other class still has the methods the patch rests on, as they were read. */
+    public boolean fitsElsewhere(String className, ClassNode otherClass) {
+        for (Shape shape : elsewhere.get(className)) {
+            if (!shape.fits(otherClass.methods)) {
+                return false;
+            }
+        }
+        return true;
+    }
 
     /** Whether every method the patch relies on is in the class, with the start it was written against. */
     public boolean fits(ClassNode handlerClass) {
