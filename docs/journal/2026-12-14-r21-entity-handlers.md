@@ -84,3 +84,26 @@ Left as it is:
 - The cancel rests on apoli's component listing its power types from its table of powers alone, and on `getOptional` wrapping `getNullable`: read in the jar, said in the plugin's comment, not held by a shape, since a `Patch` holds the shapes of one class.
 - A shape's `INVOKEDYNAMIC` token does not name the lambda it calls; the lambda has its own shape, but nothing ties the two.
 - The slot check sees a class's behaviour at its first entity, not a later change by state in code merged into the game's `getSlot`; none exists in the pack.
+
+## Step 6: the server thread read again at 1 ms
+
+With R-21.1 and R-21.2 in, the two last 1 ms games (`2026-12-15-0137` and `-0200`, 16,024 samples of the server thread; 0.3 % is 48 samples) were read again, on the user's word: what the 1 % line and the 10 ms profiles had set aside may add up. Each sample goes to the mod code nearest its leaf, grouped by that mod's entry point, with the share of it that runs no game code below (the mod's own computing); wrappers around the whole tick, performance mods and Fabric's plumbing are looked through (`readings/r21-reread.txt` of the second game). 34.9 % of the thread has no mod code below the game's; the rest is spread over about forty mods, none above 3.8 % apart from Cobblemon's entities (12.5 %, of which its own code 2.3 %, the rest the game's `Mob.tick` under `PokemonEntity.tick`).
+
+An agent then read nine of the largest units in their jars. What an exact patch could remove, by its estimate from the code, nothing measured:
+
+| Unit | Share | What repeats | Lever | Removable |
+|-|-|-|-|-|
+| apoli, `PosePowerType.hasEntityPose` | 0.90 % | twice per entity per tick, from a client mixin merged into `Entity.tick`: an `Optional` built to compare one field with a pose | return the field's comparison at the method's head | most |
+| apoli, the listing of power types for an entity that holds none (`getPowerTypes`, `hasPowerType`, `modify`, `ModifyTypeTagPowerType.doesApply`) | 1.1 % | an `Optional`, a lambda and two lists to find no power | one exit at the head of the static `getPowerTypes(Entity, Class, boolean)`, the funnel of the others, on `ApoliPowerTable` | about half |
+| Eternal Starlight, `ESCommonHandler.onEntityTick` | 1.82 % | a list of the four armor pieces walked for each living entity, the armor attribute looked up twice | no walk when the four stacks are empty; the second lookup reads the first | up to half |
+| AdditionalEntityAttributes (in Medieval Origins), `Support.getHitboxWidth` and `Height` | 1.1 % | six attribute instance lookups per entity per tick, one attribute read twice | keep the instances per entity | a quarter to half, with state on the entity |
+| Soulslike Weaponry, `DespawnTimerData.getDespawnTicks` | 0.80 % | three lookups by key in the entity's data to read a zero, each tick | one lookup | a quarter |
+| Thermoo, `TemperatureEffectsComponent.getSettings` | 0.59 % | a map lookup that gives the same object each tick | keep it per component | half, a heavy patch |
+| Mekanism, `EventBusImpl.post` | 0.61 % | `computeIfAbsent` on each post | `get` first | a quarter |
+| Accessories, `onLivingEntityTick` | 0.90 % | the holder read twice for an entity with slots | the second read from the first | a quarter, medium risk |
+| PassableFoliage's two block state handlers | 3.14 % | nothing: a field read on a cold block state | none | none |
+| Serene Seasons, `onIsRainingAt` | 0.59 % | nothing in dry weather | none | none |
+
+Thermoo's effect predicates (1.2 %) build a loot context per call and depend on the entity's equipment: no exact lever. Seen in the samples and not read yet: Goblin Traders compiles a regular expression each tick to name its saved data (0.57 %, `Pattern.compile` under `GoblinTraderSpawner.get`). Tick's own check of apoli's attribute powers is still the largest unit of a mod's own code, 2.4 %, all in the handler itself; step 2's fast path was judged at 10 ms on 40 samples, and can be measured again at 1 ms.
+
+Summed by those estimates, the exact levers read here would remove about 2.5 to 3 points of the server thread, in patches of 0.15 to 0.7 point each.
