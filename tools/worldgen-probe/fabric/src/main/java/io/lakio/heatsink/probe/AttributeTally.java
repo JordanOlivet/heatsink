@@ -37,17 +37,25 @@ public final class AttributeTally {
         holdings[holding.ordinal()].incrementAndGet();
     }
 
-    /** The counts at one moment. */
-    public String summary() {
+    /**
+     * The counts at one moment.
+     *
+     * @param ownersRead whether apoli was reached, without which no read has an owner to tell
+     */
+    public String summary(boolean ownersRead) {
         long reads = 0;
         for (AtomicLong count : holdings) {
             reads += count.get();
         }
         long tickCount = ticks.get();
+        String perTick = tickCount == 0 ? "-" : String.format(Locale.ROOT, "%.0f", (double) reads / tickCount);
+        if (!ownersRead) {
+            return String.format(Locale.ROOT, "worldgen-probe: attribute reads on the server thread %d in %d ticks (%s a tick);"
+                    + " apoli was not reached, so their owners and what they hold are not counted", reads, tickCount, perTick);
+        }
         StringBuilder line = new StringBuilder(String.format(Locale.ROOT,
                 "worldgen-probe: attribute reads on the server thread %d in %d ticks (%s a tick); by players %s",
-                reads, tickCount, tickCount == 0 ? "-" : String.format(Locale.ROOT, "%.0f", (double) reads / tickCount),
-                part(reads, players.get())));
+                reads, tickCount, perTick, part(reads, players.get())));
         for (Holding holding : Holding.values()) {
             line.append("; ").append(holding.name().toLowerCase(Locale.ROOT).replace('_', ' ')).append(' ')
                     .append(part(reads, holdings[holding.ordinal()].get()));
