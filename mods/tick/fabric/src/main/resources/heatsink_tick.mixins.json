@@ -5,8 +5,10 @@
     "plugin": "io.lakio.heatsink.tick.HeatsinkTickMixinPlugin",
     "compatibilityLevel": "JAVA_21",
     "mixins": [
+        "ApoliEntityPoseMixin",
         "ApoliInventorySlotsMixin",
         "ApoliNoInventoryPowersMixin",
+        "ApoliNoPowerTypesMixin",
         "ApoliModifyAttributeMixin",
         "ApoliSameEntityMixin",
         "BclibFeatureSeedMixin",
