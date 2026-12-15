@@ -31,6 +31,8 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
     private static final String LINKED_TYPE = "io/github/apace100/apoli/access/EntityLinkedType";
     private static final String ATTRIBUTE_POWER = "io/github/apace100/apoli/power/type/ModifyAttributePowerType";
     private static final String INVENTORY_UTIL = "io/github/apace100/apoli/util/InventoryUtil";
+    private static final String POWER_HOLDER = "io/github/apace100/apoli/component/PowerHolderComponent";
+    private static final String INVENTORY_POWER = "io/github/apace100/apoli/power/type/InventoryPowerType";
     private static final String INT_SET = "it/unimi/dsi/fastutil/ints/IntSet";
     private static final String BCLIB_MIXIN = "org/betterx/bclib/mixin/common/ChunkGeneratorMixin";
     // Read from BCLib 21.0.13 (Wildcrest, 2026-12-14): the rotation by the count, and the count's reset at the
@@ -46,6 +48,50 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
     // versions Wildcrest ships (2026-12-07), in the game's intermediary names, as in their jars. Each shape is
     // what the patch's reasoning rests on; ShapesFitTargetModsTest holds them against those jars.
     // Package-private for the tests, which tie each entry to its mixin and to the jars.
+    private static final Shape APOLI_FOR_EACH_STACK = new Shape("forEachStack",
+            "(Lnet/minecraft/class_1297;Ljava/util/function/Consumer;)V", List.of(
+                    "ALOAD 0", "INVOKESTATIC " + INVENTORY_UTIL + ".getSelectedHotBarSlot(Lnet/minecraft/class_1297;)Ljava/util/OptionalInt;",
+                    "ASTORE 2", "INVOKESTATIC " + INVENTORY_UTIL + ".getAllSlots()L" + INT_SET + ";",
+                    "INVOKEINTERFACE " + INT_SET + ".iterator()Lit/unimi/dsi/fastutil/ints/IntIterator;",
+                    "ASTORE 3", "ALOAD 3", "INVOKEINTERFACE java/util/Iterator.hasNext()Z", "IFEQ", "ALOAD 3",
+                    "INVOKEINTERFACE java/util/Iterator.next()Ljava/lang/Object;", "CHECKCAST java/lang/Integer",
+                    "INVOKEVIRTUAL java/lang/Integer.intValue()I", "ISTORE 4",
+                    "ALOAD 2", "INVOKEVIRTUAL java/util/OptionalInt.isPresent()Z", "IFEQ",
+                    "ALOAD 2", "INVOKEVIRTUAL java/util/OptionalInt.getAsInt()I", "ILOAD 4", "IF_ICMPNE", "GOTO",
+                    "ALOAD 0", "ILOAD 4", "INVOKEVIRTUAL net/minecraft/class_1297.method_32318(I)Lnet/minecraft/class_5630;", "ASTORE 5",
+                    "ALOAD 5", "INVOKEINTERFACE net/minecraft/class_5630.method_32327()Lnet/minecraft/class_1799;", "ASTORE 6",
+                    "ALOAD 6", "INVOKEVIRTUAL net/minecraft/class_1799.method_7960()Z", "IFNE",
+                    "ALOAD 1", "ALOAD 6", "INVOKEINTERFACE java/util/function/Consumer.accept(Ljava/lang/Object;)V", "GOTO",
+                    "ALOAD 0", "INVOKESTATIC " + POWER_HOLDER + ".getOptional(Lnet/minecraft/class_1297;)Ljava/util/Optional;",
+                    "INVOKEVIRTUAL java/util/Optional.stream()Ljava/util/stream/Stream;",
+                    "INVOKEDYNAMIC apply()Ljava/util/function/Function;",
+                    "INVOKEINTERFACE java/util/stream/Stream.map(Ljava/util/function/Function;)Ljava/util/stream/Stream;",
+                    "INVOKEDYNAMIC apply()Ljava/util/function/Function;",
+                    "INVOKEINTERFACE java/util/stream/Stream.flatMap(Ljava/util/function/Function;)Ljava/util/stream/Stream;",
+                    "INVOKEINTERFACE java/util/stream/Stream.toList()Ljava/util/List;", "ASTORE 3",
+                    "ALOAD 3", "INVOKEINTERFACE java/util/List.iterator()Ljava/util/Iterator;", "ASTORE 4",
+                    "ALOAD 4", "INVOKEINTERFACE java/util/Iterator.hasNext()Z", "IFEQ>RETURN",
+                    "ALOAD 4", "INVOKEINTERFACE java/util/Iterator.next()Ljava/lang/Object;", "CHECKCAST " + INVENTORY_POWER, "ASTORE 5",
+                    "ICONST_0", "ISTORE 6", "ILOAD 6", "ALOAD 3", "INVOKEINTERFACE java/util/List.size()I", "IF_ICMPGE",
+                    "ALOAD 5", "ILOAD 6", "INVOKEVIRTUAL " + INVENTORY_POWER + ".method_5438(I)Lnet/minecraft/class_1799;", "ASTORE 7",
+                    "ALOAD 7", "INVOKEVIRTUAL net/minecraft/class_1799.method_7960()Z", "IFNE",
+                    "ALOAD 1", "ALOAD 7", "INVOKEINTERFACE java/util/function/Consumer.accept(Ljava/lang/Object;)V",
+                    "IINC", "GOTO", "GOTO", "RETURN"));
+    private static final Shape APOLI_INVENTORY_POWERS = new Shape("lambda$forEachStack$11",
+            "(L" + POWER_HOLDER + ";)Ljava/util/List;", List.of(
+                    "ALOAD 0", "LDC L" + INVENTORY_POWER + ";",
+                    "INVOKEINTERFACE " + POWER_HOLDER + ".getPowerTypes(Ljava/lang/Class;)Ljava/util/List;", "ARETURN"));
+    private static final Shape APOLI_ALL_SLOTS = new Shape("getAllSlots", "()L" + INT_SET + ";", List.of(
+                    "GETSTATIC " + INVENTORY_UTIL + ".ALL_SLOTS", "INVOKEINTERFACE " + INT_SET + ".isEmpty()Z", "IFEQ",
+                    "INVOKESTATIC io/github/apace100/apoli/mixin/SlotRangesAccessor.getSlotRanges()Ljava/util/List;",
+                    "INVOKEINTERFACE java/util/List.iterator()Ljava/util/Iterator;", "ASTORE 0", "ALOAD 0",
+                    "INVOKEINTERFACE java/util/Iterator.hasNext()Z", "IFEQ", "ALOAD 0",
+                    "INVOKEINTERFACE java/util/Iterator.next()Ljava/lang/Object;", "CHECKCAST net/minecraft/class_9348",
+                    "ASTORE 1", "GETSTATIC " + INVENTORY_UTIL + ".ALL_SLOTS", "ALOAD 1",
+                    "INVOKEINTERFACE net/minecraft/class_9348.method_58075()Lit/unimi/dsi/fastutil/ints/IntList;",
+                    "INVOKEINTERFACE " + INT_SET + ".addAll(Lit/unimi/dsi/fastutil/ints/IntCollection;)Z", "POP", "GOTO",
+                    "GETSTATIC " + INVENTORY_UTIL + ".ALL_SLOTS", "ARETURN"));
+
     static final Map<String, Patch> PATCHES = List.of(
             // The handler acts only when the attribute is above zero and the effect is there, both branches
             // leaving to its return otherwise, and reads nothing else first: without the effect it does nothing.
@@ -94,30 +140,21 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                                     "IF_ACMPNE"))),
                     "heatsink$noPowerForThisAttribute",
                     "apoli's attribute powers, on each read of an attribute, skipped when none targets the attribute"),
-            // apoli's own method, not a handler (ADR-010): it starts by walking the set of every slot number
-            // through Iterator.next, and getAllSlots fills that set only when it is empty. That no other method
-            // writes the set was read in the jar, not checked here.
+            // apoli's own method, not a handler (ADR-010), read whole: it walks the set of every slot number through
+            // Iterator.next, asks the entity's slot for each and gives its stack to the action unless it is empty;
+            // then it lists the entity's inventory power types and walks theirs. getAllSlots fills the set only
+            // when it is empty; that no other method writes the set was read in the jar, not checked here.
             new Patch("ApoliInventorySlotsMixin", "apoli", "io.github.apace100.apoli.util.InventoryUtil",
-                    "forEachStack",
-                    List.of(new Shape("forEachStack", "(Lnet/minecraft/class_1297;Ljava/util/function/Consumer;)V", List.of(
-                                    "ALOAD 0", "INVOKESTATIC " + INVENTORY_UTIL + ".getSelectedHotBarSlot(Lnet/minecraft/class_1297;)Ljava/util/OptionalInt;",
-                                    "ASTORE 2", "INVOKESTATIC " + INVENTORY_UTIL + ".getAllSlots()L" + INT_SET + ";",
-                                    "INVOKEINTERFACE " + INT_SET + ".iterator()Lit/unimi/dsi/fastutil/ints/IntIterator;",
-                                    "ASTORE 3", "ALOAD 3", "INVOKEINTERFACE java/util/Iterator.hasNext()Z", "IFEQ", "ALOAD 3",
-                                    "INVOKEINTERFACE java/util/Iterator.next()Ljava/lang/Object;", "CHECKCAST java/lang/Integer",
-                                    "INVOKEVIRTUAL java/lang/Integer.intValue()I")),
-                            new Shape("getAllSlots", "()L" + INT_SET + ";", List.of(
-                                    "GETSTATIC " + INVENTORY_UTIL + ".ALL_SLOTS", "INVOKEINTERFACE " + INT_SET + ".isEmpty()Z", "IFEQ",
-                                    "INVOKESTATIC io/github/apace100/apoli/mixin/SlotRangesAccessor.getSlotRanges()Ljava/util/List;",
-                                    "INVOKEINTERFACE java/util/List.iterator()Ljava/util/Iterator;", "ASTORE 0", "ALOAD 0",
-                                    "INVOKEINTERFACE java/util/Iterator.hasNext()Z", "IFEQ", "ALOAD 0",
-                                    "INVOKEINTERFACE java/util/Iterator.next()Ljava/lang/Object;", "CHECKCAST net/minecraft/class_9348",
-                                    "ASTORE 1", "GETSTATIC " + INVENTORY_UTIL + ".ALL_SLOTS", "ALOAD 1",
-                                    "INVOKEINTERFACE net/minecraft/class_9348.method_58075()Lit/unimi/dsi/fastutil/ints/IntList;",
-                                    "INVOKEINTERFACE " + INT_SET + ".addAll(Lit/unimi/dsi/fastutil/ints/IntCollection;)Z", "POP", "GOTO",
-                                    "GETSTATIC " + INVENTORY_UTIL + ".ALL_SLOTS", "ARETURN"))),
+                    "forEachStack", List.of(APOLI_FOR_EACH_STACK, APOLI_ALL_SLOTS),
                     "heatsink$frozenSlots",
-                    "apoli's item stack links, on each living entity's tick, walk the slot numbers without boxing them"),
+                    "apoli's item stack links, on each living entity's tick, walk the slot numbers without boxing them,"
+                            + " and only the equipment's for an entity that keeps the game's slots"),
+            // The same method's end: the list of inventory power types comes from the lambda, the component's
+            // active power types of that class, and an empty list leaves nothing to do before the return.
+            new Patch("ApoliNoInventoryPowersMixin", "apoli", "io.github.apace100.apoli.util.InventoryUtil",
+                    "forEachStack", List.of(APOLI_FOR_EACH_STACK, APOLI_INVENTORY_POWERS),
+                    "heatsink$noInventoryPower",
+                    "apoli's item stack links, on each living entity's tick, list no inventory power for an entity that holds no power"),
             // Puffish's own method (ADR-010): a positional random, three draws in [-2, 2] moving the block,
             // then the game's getBiome at the moved block, returned as it is. The answer is therefore one of
             // the quarts around the block, which the patch reads (Heatsink R-17). Read from Puffish's Biome

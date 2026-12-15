@@ -49,7 +49,8 @@ public final class LivingSlots {
         @Override
         protected Boolean computeValue(Class<?> type) {
             try {
-                return type.getMethod(GET_SLOT, int.class).getDeclaringClass() == LivingEntity.class;
+                return LivingEntity.class.isAssignableFrom(type)
+                        && type.getMethod(GET_SLOT, int.class).getDeclaringClass() == LivingEntity.class;
             } catch (NoSuchMethodException error) {
                 LOG.warn("no {}(int) on {}: apoli walks its every slot number", GET_SLOT, type.getName(), error);
                 return false;
@@ -57,12 +58,15 @@ public final class LivingSlots {
         }
     };
 
+    /** The same answers, one array read away for the classes that tick (512 places for a pack's entity classes). */
+    private static final ClassAnswers KEPT = new ClassAnswers(512, GAMES_GET_SLOT::get);
+
     private LivingSlots() {
     }
 
     /** Whether only the equipment's numbers can hold an item for an entity of this class. */
     public static boolean equipmentOnly(Class<?> entityClass) {
-        return EQUIPMENT_SLOT != null && LivingEntity.class.isAssignableFrom(entityClass) && GAMES_GET_SLOT.get(entityClass);
+        return EQUIPMENT_SLOT != null && KEPT.test(entityClass);
     }
 
     /** Whether the game maps this number to a piece of equipment. */
