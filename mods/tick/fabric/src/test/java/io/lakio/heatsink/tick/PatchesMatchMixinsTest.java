@@ -18,6 +18,7 @@ import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
+import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodNode;
 
 /**
@@ -215,6 +216,65 @@ class PatchesMatchMixinsTest {
             assertTrue(taken.equals(calls) || taken.equals(withTheMethods),
                     patch.mixin() + " takes " + taken + ", neither " + calls + " nor " + withTheMethods);
         }
+    }
+
+    // A @Redirect hands back what the redirected call returned: another type fails when the class loads.
+    @Test
+    void eachRedirectReturnsWhatItsCallReturns() throws IOException {
+        for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
+            MethodNode injector = injectorOf(mixinClass(patch.mixin()), patch);
+            AnnotationNode injection = injectorAnnotation(injector);
+            if (!injection.desc.endsWith("/Redirect;")) {
+                continue;
+            }
+            Object at = value(injection, "at");
+            String target = (String) value((AnnotationNode) (at instanceof List<?> list ? list.get(0) : at), "target");
+
+            assertEquals(naming(Type.getReturnType(target.substring(target.indexOf('(')))), naming(Type.getReturnType(injector.desc)),
+                    patch.mixin());
+        }
+    }
+
+    // A member another mod's mixin merged into a game class, read by a @Shadow that is not remapped, is not there
+    // without that mod's version of it, and a missing shadow fails the mixin: one of the patch's shapes names it,
+    // so the patch is left out first (ADR-019).
+    @Test
+    void eachShadowedMemberOfTheOtherModIsNamedByAShape() throws IOException {
+        for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
+            ClassNode mixin = mixinClass(patch.mixin());
+            List<String> tokens = new ArrayList<>();
+            patch.shapes().forEach(shape -> tokens.addAll(shape.start()));
+            patch.elsewhere().values().forEach(shapes -> shapes.forEach(shape -> tokens.addAll(shape.start())));
+            List<String> shadowed = new ArrayList<>();
+            for (FieldNode field : mixin.fields) {
+                if (shadowsTheOtherMod(annotations(field.visibleAnnotations, field.invisibleAnnotations))) {
+                    shadowed.add(field.name);
+                }
+            }
+            for (MethodNode method : mixin.methods) {
+                if (shadowsTheOtherMod(annotations(method.visibleAnnotations, method.invisibleAnnotations))) {
+                    shadowed.add(method.name);
+                }
+            }
+            for (String member : shadowed) {
+                assertTrue(tokens.stream().anyMatch(token -> token.endsWith("." + member) || token.contains("." + member + "(")),
+                        patch.mixin() + " shadows " + member + ", which none of its shapes names");
+            }
+        }
+    }
+
+    /** Whether the member has a @Shadow with remap = false: a member of another mod, not of the game. */
+    private static boolean shadowsTheOtherMod(List<AnnotationNode> annotations) {
+        for (AnnotationNode annotation : annotations) {
+            if (annotation.desc.equals("Lorg/spongepowered/asm/mixin/Shadow;") && annotation.values != null) {
+                for (int index = 0; index < annotation.values.size(); index += 2) {
+                    if (annotation.values.get(index).equals("remap") && Boolean.FALSE.equals(annotation.values.get(index + 1))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
     }
 
     /**
