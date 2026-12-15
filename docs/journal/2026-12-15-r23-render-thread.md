@@ -36,3 +36,25 @@ So little is left to take on its processor side; its GPU time is three times lar
 Farfield's longest frames (10 to 90 ms, 23 in the three games) fall on any of its steps, so their cause is outside it. The recordings hold the collections: 506 in 741 s of settled play, 0.7 a second, the pause 11 to 12 ms at the median and up to 33 ms, 0.9 % of the time. Each stops the render thread: at 135 FPS a pause is one to four frames lost. The bench runs the Mojang launcher's flags (G1, a 50 ms pause goal). Four frames of 50 to 92 ms have no collection that long near them and stay unexplained.
 
 That is R-10.1's subject (the allocation rate and the pauses). A first trial needs no code: the same games on Java 21's generational ZGC, whose pauses do not grow with the heap, against G1.
+
+## Step 2: ZGC against G1, and spark's background profiler
+
+Wildcrest's bench got `--gc zgc` (Java 21's generational ZGC in place of the launcher's G1 and its flags) and keeps `gc.log`, every stop of the game's threads with its length. One play game each, back to back on A2 after a throwaway game, the GPU in P0; means of the nine scenes, stops over the last 300 s of each game.
+
+| Game | FPS | 1 % low | Server tick (ms) | Heap (MB) | Stopped in 300 s | Stops over 10 ms |
+|-|-|-|-|-|-|-|
+| G1, throwaway (`2026-12-15-2326`) | 142.0 | 74.7 | 10.4 | 6212 | 8.7 s | 151 |
+| G1 (`-2333`) | 143.7 | 75.7 | 10.3 | 6303 | 8.3 s | 147 |
+| ZGC (`-2340`) | 141.2 | 68.7 | 11.6 | 7612 | 18.5 s | 701 |
+| G1, spark's background profiler off (`-2348`) | 142.8 | 78.2 | 10.0 | 6110 | 3.5 s | 137 |
+| ZGC, spark's background profiler off (`-2355`) | 137.9 | 60.5 | 12.2 | 7600 | 0.9 s | 13 |
+
+**ZGC is ruled out at the pack's 8 GB.** Its own pauses are short (0.7 s in 300 s against G1's 3.4 s), but the heap has no room for it: 89 to 97 % full after its collections, 6 to 8 collections a second, 5257 and 6972 threads stopped by `Allocation Stall` in the two games. Those stalls are no safepoints, so the table's stops do not show them; the 1 % lows do. A larger heap could change the answer, at the price of the memory the pack asks for: not tried.
+
+**spark stops the game a hundred times a second.** Its background profiler (`backgroundProfiler`, on by default) samples the threads through the JVM's thread dumps every 10 ms, and each is a safepoint: about 30,000 in 300 s, 4.8 to 5.3 s stopped, 1.6 to 1.8 % of the time, more than G1's collections in the same time (3.4 s). ZGC makes each dump dearer (18 s). Wildcrest's `.gitignore` leaves out `config/spark/`, so its players have the default. Off, the average frame rate does not move (142.8 against 142.0 and 143.7); the 1 % low reads 78.2 against 74.7 and 75.7, one game, not proof of a gain. Every bench row so far ran with it on.
+
+G1's pauses stay: 45 remarks (about 15 ms each, up to 84) and some 180 young collections (about 14 ms each, up to 63) in 300 s. What lowers them is a lower allocation rate (R-10.1).
+
+## Step 3: Farfield's performance lines
+
+Wildcrest's commit `83f9a99`: `performance_logs=false` for players, and the bench turns the lines on by `-Dfarfield.perfLogs=true`. Proven by the five games above, which ran with the setting off and still gave the fill times the results read.
