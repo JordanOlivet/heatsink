@@ -8,6 +8,7 @@ import java.nio.file.Path;
 import java.util.List;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
@@ -15,6 +16,10 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
@@ -31,14 +36,17 @@ public final class WorldgenProbe implements ModInitializer {
     private static final QueryTally QUERIES = new QueryTally(200_000);
     private static final CellTally CELLS = new CellTally();
     private static final DitherTally DITHER = new DitherTally();
+    private static final AttributeTally ATTRIBUTES = new AttributeTally();
 
     @Override
     public void onInitialize() {
         ServerLifecycleEvents.SERVER_STARTED.register(WorldgenProbe::dump);
+        ServerTickEvents.END_SERVER_TICK.register(server -> ATTRIBUTES.tick());
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
             LOGGER.info(QUERIES.summary());
             LOGGER.info(CELLS.summary());
             LOGGER.info(DITHER.summary());
+            LOGGER.info(ATTRIBUTES.summary());
         });
     }
 
@@ -84,6 +92,15 @@ public final class WorldgenProbe implements ModInitializer {
     /** Counts a uniform lookup's answer checked against its candidates' biome (R-17, step 3). */
     public static void ditherChecked(boolean same) {
         DITHER.checked(same);
+    }
+
+    /** Counts an attribute read on the server thread, and what its owner holds of apoli's powers (R-21). */
+    public static void attributeRead(AttributeInstance instance, Holder<Attribute> attribute) {
+        if (!"Server thread".equals(Thread.currentThread().getName())) {
+            return;
+        }
+        Entity owner = ApoliHoldings.reachable() ? ApoliHoldings.owner(instance) : null;
+        ATTRIBUTES.record(owner instanceof Player, ApoliHoldings.holding(owner, attribute));
     }
 
     private static String biomeName(Holder<Biome> biome) {

@@ -4,6 +4,7 @@
     "package": "io.lakio.heatsink.probe.mixin",
     "compatibilityLevel": "JAVA_21",
     "mixins": [
+        "AttributeInstanceMixin",
         "BiomeManagerAccessor",
         "ChunkGeneratorAccessor",
         "DitheringBiomeAccessMixin",
