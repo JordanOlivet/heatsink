@@ -48,6 +48,7 @@ dependencies {
     // MixinSquared (ADR-008), inside the jar: the patches reach other mods' mixin handlers through it.
     include(modImplementation(annotationProcessor("com.github.bawnorton.mixinsquared:mixinsquared-fabric:${mixinsquared_version}")))
 
+    testImplementation(testFixtures('io.lakio.heatsink.core:heatsink_core'))
     testImplementation platform('org.junit:junit-bom:5.11.3')
     testImplementation 'org.junit.jupiter:junit-jupiter'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

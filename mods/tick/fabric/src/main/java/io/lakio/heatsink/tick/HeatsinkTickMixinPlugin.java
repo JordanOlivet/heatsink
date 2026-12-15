@@ -1,33 +1,16 @@
 package io.lakio.heatsink.tick;
 
 import io.lakio.heatsink.core.Patch;
+import io.lakio.heatsink.core.PatchPlugin;
 import io.lakio.heatsink.core.Shape;
-import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.loader.api.FabricLoader;
-import org.objectweb.asm.tree.AbstractInsnNode;
-import org.objectweb.asm.tree.ClassNode;
-import org.objectweb.asm.tree.MethodInsnNode;
-import org.objectweb.asm.tree.MethodNode;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
-import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
-import org.spongepowered.asm.service.MixinService;
 
-/**
- * Applies each patch of Heatsink: Tick only where it fits (ADR-007): the targeted mod loaded, and its
- * mixin handler, or its own method, still of the shape the patch was written against. A patch that does not fit is left out
- * with a warning, and the game runs as it would without it; one that applies says so in the log.
- */
-public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
-
-    private static final Logger LOG = LoggerFactory.getLogger("Heatsink: Tick");
+/** Heatsink: Tick's patches, each with the code it was written against; {@link PatchPlugin} applies them where they fit. */
+public final class HeatsinkTickMixinPlugin extends PatchPlugin {
 
     private static final String LIVING = "net/minecraft/class_1309";
     private static final String APOLI_MIXIN = "io/github/apace100/apoli/mixin/EntityAttributeInstanceMixin";
@@ -366,130 +349,7 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
     /** The patches of a handler the targeted mod merges on the client only: nothing to patch on a dedicated server. */
     private static final Set<String> CLIENT_HANDLERS = Set.of("ApoliEntityPoseMixin");
 
-    private String mixinPackage = "";
-
-    @Override
-    public void onLoad(String mixinPackage) {
-        this.mixinPackage = mixinPackage + ".";
-    }
-
-    @Override
-    public String getRefMapperConfig() {
-        return null;
-    }
-
-    @Override
-    public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        Patch patch = PATCHES.get(mixinClassName.substring(mixinPackage.length()));
-        if (patch == null) {
-            LOG.warn("no patch declared for the mixin {}: left out", mixinClassName);
-            return false;
-        }
-        if (!FabricLoader.getInstance().isModLoaded(patch.modId())) {
-            LOG.info("{} is not loaded: no patch of {}.{}", patch.modId(), patch.foreignMixin(), patch.handler());
-            return false;
-        }
-        if (CLIENT_HANDLERS.contains(patch.mixin()) && FabricLoader.getInstance().getEnvironmentType() != EnvType.CLIENT) {
-            LOG.info("{}.{} is a client handler, not merged on a dedicated server: no patch of it", patch.foreignMixin(), patch.handler());
-            return false;
-        }
-        ClassNode handlerClass;
-        try {
-            handlerClass = MixinService.getService().getBytecodeProvider().getClassNode(patch.foreignMixin());
-        } catch (ClassNotFoundException | IOException error) {
-            LOG.warn("cannot read {} of {}: its patch is left out", patch.foreignMixin(), patch.modId(), error);
-            return false;
-        }
-        if (!patch.fits(handlerClass)) {
-            LOG.warn("{} {}: {}.{} no longer has the shape the patch was written against: the patch is left out",
-                    patch.modId(), version(patch.modId()), patch.foreignMixin(), patch.handler());
-            return false;
-        }
-        for (String other : patch.elsewhere().keySet()) {
-            ClassNode otherClass;
-            try {
-                otherClass = MixinService.getService().getBytecodeProvider().getClassNode(other);
-            } catch (ClassNotFoundException | IOException error) {
-                LOG.warn("cannot read {} of {}, which the patch of {}.{} rests on: the patch is left out",
-                        other, patch.modId(), patch.foreignMixin(), patch.handler(), error);
-                return false;
-            }
-            if (!patch.fitsElsewhere(other, otherClass)) {
-                LOG.warn("{} {}: {} no longer has the methods the patch of {}.{} rests on: the patch is left out",
-                        patch.modId(), version(patch.modId()), other, patch.foreignMixin(), patch.handler());
-                return false;
-            }
-        }
-        return true;
-    }
-
-    @Override
-    public void acceptTargets(Set<String> myTargets, Set<String> otherTargets) {
-    }
-
-    @Override
-    public List<String> getMixins() {
-        return null;
-    }
-
-    @Override
-    public void preApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-    }
-
-    @Override
-    public void postApply(String targetClassName, ClassNode targetClass, String mixinClassName, IMixinInfo mixinInfo) {
-        Patch patch = PATCHES.get(mixinClassName.substring(mixinPackage.length()));
-        // The injector is not required (require = 0): when the other mod's handler was not merged (another mod
-        // cancelled its mixin), or its method no longer has the call, nothing calls it, and the game starts as
-        // it would without the patch.
-        if (handlerCallsInjector(targetClass, patch)) {
-            LOG.info("patched {} {}: {}", patch.modId(), version(patch.modId()), patch.what());
-            for (Patch.Landing other : patch.others()) {
-                if (!lands(targetClass, patch, other)) {
-                    LOG.warn("{} {}: the patch's injector {} did not land in {} of {}: that part runs the mod's own code",
-                            patch.modId(), version(patch.modId()), other.injector(), other.handler(), targetClassName);
-                }
-            }
-        } else {
-            LOG.warn("{} {}: the patch's injector did not land in {} of {} (the method missing, or another mod changed it): the patch did not apply",
-                    patch.modId(), version(patch.modId()), patch.handler(), targetClassName);
-        }
-    }
-
-    /** Whether the patched method calls the patch's injector: the mod's own method, or its merged handler,
-     * whose name ends with $ and the handler's, as Mixin merges it (for instance
-     * handler$hga000$extraspellattributes$getHealthDissolution, modifyReturnValue$bgi000$apoli$modifyAttribute),
-     * or with $, the mod's id, $ and the handler's name without its own "id_" prefix, which Mixin drops
-     * (BCLib's bclib_updateFeatureSeed merges as modify$cfd000$bclib$updateFeatureSeed). */
-    static boolean handlerCallsInjector(ClassNode targetClass, Patch patch) {
-        return calls(targetClass, patch.modId(), patch.handler(), patch.handlerDescriptor(), patch.injector());
-    }
-
-    private static boolean calls(ClassNode targetClass, String modId, String handler, String descriptor, String injector) {
-        String mergedSuffix = "$" + handler;
-        String idPrefix = modId + "_";
-        String strippedSuffix = handler.startsWith(idPrefix) ? "$" + modId + "$" + handler.substring(idPrefix.length()) : mergedSuffix;
-        for (MethodNode method : targetClass.methods) {
-            boolean patched = method.name.equals(handler) || method.name.endsWith(mergedSuffix) || method.name.endsWith(strippedSuffix);
-            if (patched && method.desc.equals(descriptor)) {
-                for (AbstractInsnNode instruction : method.instructions) {
-                    if (instruction instanceof MethodInsnNode call && call.name.contains(injector)) {
-                        return true;
-                    }
-                }
-            }
-        }
-        return false;
-    }
-
-    /** Whether one of the patch's injectors is called by the method it is made in. */
-    static boolean lands(ClassNode targetClass, Patch patch, Patch.Landing landing) {
-        return calls(targetClass, patch.modId(), landing.handler(), patch.shapeOf(landing.handler()).descriptor(), landing.injector());
-    }
-
-    private static String version(String modId) {
-        return FabricLoader.getInstance().getModContainer(modId)
-                .map(mod -> mod.getMetadata().getVersion().getFriendlyString())
-                .orElse("(not loaded)");
+    public HeatsinkTickMixinPlugin() {
+        super("Heatsink: Tick", PATCHES, CLIENT_HANDLERS);
     }
 }
