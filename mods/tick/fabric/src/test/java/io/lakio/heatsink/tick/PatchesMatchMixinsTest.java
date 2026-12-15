@@ -286,7 +286,8 @@ class PatchesMatchMixinsTest {
             "net/minecraft/class_1297", "net/minecraft/world/entity/Entity",
             "net/minecraft/class_1299", "net/minecraft/world/entity/EntityType",
             "net/minecraft/class_2338", "net/minecraft/core/BlockPos",
-            "net/minecraft/class_4050", "net/minecraft/world/entity/Pose");
+            "net/minecraft/class_4050", "net/minecraft/world/entity/Pose",
+            "net/minecraft/class_1309", "net/minecraft/world/entity/LivingEntity");
 
     /** A parameter type in Mojang's names. */
     private static String naming(Type type) {
