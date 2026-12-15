@@ -37,8 +37,8 @@ abstract class ApoliInventorySlotsMixin {
         IntSet slots = FrozenSlots.of(getAllSlots());
         // An entity of a class that keeps the game's getSlot holds an item only in its equipment's slots: the
         // other numbers give the empty slot, whose empty stack apoli skips (Heatsink R-21).
-        if (slots instanceof FrozenSlots frozen && LivingSlots.equipmentOnly(entity.getClass())) {
-            return frozen.keeping(LivingSlots::isEquipment);
+        if (slots instanceof FrozenSlots frozen && LivingSlots.equipmentOnly(entity, frozen)) {
+            return frozen.keeping(LivingSlots.EQUIPMENT);
         }
         return slots;
     }

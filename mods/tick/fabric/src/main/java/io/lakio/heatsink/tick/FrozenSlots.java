@@ -27,8 +27,8 @@ public final class FrozenSlots extends AbstractIntSet {
     private final IntSet source;
     private final int[] values;
     private final Integer[] boxed;
-    /** The numbers {@link #keeping} kept: immutable once set, so a race only computes it twice. */
-    private volatile FrozenSlots kept;
+    /** The numbers {@link #keeping} kept for its last test: immutable, so a race only works them out twice. */
+    private volatile Kept kept;
 
     private FrozenSlots(IntSet source, int[] values) {
         this.source = source;
@@ -66,15 +66,17 @@ public final class FrozenSlots extends AbstractIntSet {
         return frozen;
     }
 
-    /** The numbers of this copy the test keeps, in the same order, worked out once for this copy. */
+    /**
+     * The numbers of this copy the test keeps, in the same order, worked out once for a test: the game asks one,
+     * the slots of a living entity's equipment, so the last test's numbers are the ones kept.
+     */
     public FrozenSlots keeping(IntPredicate test) {
-        // One test is ever asked in the game, the slots of a living entity's equipment: kept for this copy.
-        FrozenSlots known = kept;
-        if (known == null) {
-            known = new FrozenSlots(source, Arrays.stream(values).filter(test).toArray());
+        Kept known = kept;
+        if (known == null || known.test != test) {
+            known = new Kept(test, new FrozenSlots(source, Arrays.stream(values).filter(test).toArray()));
             kept = known;
         }
-        return known;
+        return known.numbers;
     }
 
     /** Whether the copy holds each number of the set once, and nothing else. */
@@ -98,6 +100,9 @@ public final class FrozenSlots extends AbstractIntSet {
     @Override
     public IntIterator iterator() {
         return new Slots();
+    }
+
+    private record Kept(IntPredicate test, FrozenSlots numbers) {
     }
 
     private final class Slots implements IntIterator {
