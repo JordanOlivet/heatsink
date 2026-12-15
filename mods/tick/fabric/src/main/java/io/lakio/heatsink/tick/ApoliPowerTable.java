@@ -15,6 +15,10 @@ import org.slf4j.LoggerFactory;
  */
 public final class ApoliPowerTable {
 
+    public static final int NO_COMPONENT = 0;
+    public static final int NO_POWER = 1;
+    public static final int SOME_POWER = 2;
+
     private static final Logger LOG = LoggerFactory.getLogger("Heatsink: Tick");
 
     /** (Entity) Object: {@code PowerHolderComponent.getNullable}, or null when apoli cannot be reached. */
@@ -52,14 +56,22 @@ public final class ApoliPowerTable {
 
     /** Whether the entity holds no power; false when apoli cannot be reached, so its own code decides. */
     public static boolean holdsNoPower(Entity entity) {
+        return state(entity) != SOME_POWER;
+    }
+
+    /**
+     * What the entity holds: {@link #NO_COMPONENT}, {@link #NO_POWER} (apoli's own component, its table empty), or
+     * {@link #SOME_POWER}, also when apoli cannot be reached, so its own code decides.
+     */
+    public static int state(Entity entity) {
         if (COMPONENT == null) {
-            return false;
+            return SOME_POWER;
         }
         try {
             Object component = COMPONENT.invokeExact(entity);
             Map<?, ?> table = component != null && component.getClass() == COMPONENT_IMPL
                     ? (Map<?, ?>) POWERS.invokeExact(component) : null;
-            return holdsNoPower(component, table);
+            return state(component, table);
         } catch (RuntimeException | Error thrown) {
             // apoli's own failure, which its code would have met the same way.
             throw thrown;
@@ -68,8 +80,11 @@ public final class ApoliPowerTable {
         }
     }
 
-    /** The pure rule: no component, or a table read and empty. */
-    static boolean holdsNoPower(Object component, Map<?, ?> powers) {
-        return component == null || powers != null && powers.isEmpty();
+    /** The pure rule: no component; a table read and empty; anything else holds powers, as far as is known. */
+    static int state(Object component, Map<?, ?> powers) {
+        if (component == null) {
+            return NO_COMPONENT;
+        }
+        return powers != null && powers.isEmpty() ? NO_POWER : SOME_POWER;
     }
 }

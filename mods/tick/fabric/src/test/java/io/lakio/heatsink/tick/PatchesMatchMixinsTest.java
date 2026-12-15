@@ -240,7 +240,8 @@ class PatchesMatchMixinsTest {
     private static final Map<String, String> MOJANG_NAMES = Map.of(
             "net/minecraft/class_1297", "net/minecraft/world/entity/Entity",
             "net/minecraft/class_1299", "net/minecraft/world/entity/EntityType",
-            "net/minecraft/class_2338", "net/minecraft/core/BlockPos");
+            "net/minecraft/class_2338", "net/minecraft/core/BlockPos",
+            "net/minecraft/class_4050", "net/minecraft/world/entity/Pose");
 
     /** A parameter type in Mojang's names. */
     private static String naming(Type type) {

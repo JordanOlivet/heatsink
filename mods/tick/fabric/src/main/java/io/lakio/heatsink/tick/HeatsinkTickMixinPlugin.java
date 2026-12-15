@@ -46,6 +46,7 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
 
     // apoli's other classes the patches rest on, read from apoli 2.12.0-pre.3 (2026-12-15).
     private static final String ENTITY_TYPE_MIXIN = "io/github/apace100/apoli/mixin/EntityTypeMixin";
+    private static final String POSE_HOLDER = "io/github/apace100/apoli/access/ModifiedPoseHolder";
     private static final String POWER_HOLDER_IMPL = "io/github/apace100/apoli/component/PowerHolderComponentImpl";
     private static final Shape[] APOLI_LINKED_ENTITY = {
         new Shape("apoli$getEntity", "()Lnet/minecraft/class_1297;", List.of(
@@ -160,6 +161,45 @@ public final class HeatsinkTickMixinPlugin implements IMixinConfigPlugin {
                     "heatsink$alreadyLinked",
                     "apoli's entity type links, on each Entity.getType, stored again only for another entity")
                     .alsoRestingOn("io.github.apace100.apoli.mixin.EntityTypeMixin", APOLI_LINKED_ENTITY),
+            // apoli's own method (ADR-010), read whole: for an entity that is one of its ModifiedPoseHolders, as every
+            // entity is, the Optional of its modified pose mapped through pose::equals, false when empty. It rests on
+            // EntityMixin's getter, the Optional of the field apoli$modifiedEntityPose. Read from apoli 2.12.0-pre.3
+            // (2026-12-15).
+            new Patch("ApoliEntityPoseMixin", "apoli", "io.github.apace100.apoli.power.type.PosePowerType", "hasEntityPose",
+                    List.of(new Shape("hasEntityPose", "(Lnet/minecraft/class_1297;Lnet/minecraft/class_4050;)Z", List.of(
+                            "ALOAD 0", "INSTANCEOF " + POSE_HOLDER, "IFEQ", "ALOAD 0", "CHECKCAST " + POSE_HOLDER, "ASTORE 2",
+                            "ALOAD 2", "INVOKEINTERFACE " + POSE_HOLDER + ".apoli$getModifiedEntityPose()Ljava/util/Optional;",
+                            "ALOAD 1", "DUP", "INVOKESTATIC java/util/Objects.requireNonNull(Ljava/lang/Object;)Ljava/lang/Object;", "POP",
+                            "INVOKEDYNAMIC apply(Lnet/minecraft/class_4050;)Ljava/util/function/Function;",
+                            "INVOKEVIRTUAL java/util/Optional.map(Ljava/util/function/Function;)Ljava/util/Optional;",
+                            "ICONST_0", "INVOKESTATIC java/lang/Boolean.valueOf(Z)Ljava/lang/Boolean;",
+                            "INVOKEVIRTUAL java/util/Optional.orElse(Ljava/lang/Object;)Ljava/lang/Object;", "CHECKCAST java/lang/Boolean",
+                            "INVOKEVIRTUAL java/lang/Boolean.booleanValue()Z", "IFEQ", "ICONST_1", "GOTO>IRETURN", "ICONST_0", "IRETURN"))),
+                    "heatsink$poseFromItsField",
+                    "apoli's pose test, twice on each entity's tick, read from the entity's field")
+                    .alsoRestingOn("io.github.apace100.apoli.mixin.EntityMixin",
+                            new Shape("apoli$getModifiedEntityPose", "()Ljava/util/Optional;", List.of(
+                                    "ALOAD 0", "GETFIELD io/github/apace100/apoli/mixin/EntityMixin.apoli$modifiedEntityPose",
+                                    "INVOKESTATIC java/util/Optional.ofNullable(Ljava/lang/Object;)Ljava/util/Optional;", "ARETURN"))),
+            // apoli's own static method (ADR-010), read whole, the one its handlers list an entity's power types
+            // through: the Optional of the component mapped through the lambda, which asks the component; Guava's new
+            // list without a component. It rests on getOptional wrapping getNullable, and on the component listing its
+            // power types by walking its table of powers alone, into a new fastutil list.
+            new Patch("ApoliNoPowerTypesMixin", "apoli", "io.github.apace100.apoli.component.PowerHolderComponent", "getPowerTypes",
+                    List.of(new Shape("getPowerTypes", "(Lnet/minecraft/class_1297;Ljava/lang/Class;Z)Ljava/util/List;", List.of(
+                                    "ALOAD 0", "INVOKESTATIC " + POWER_HOLDER + ".getOptional(Lnet/minecraft/class_1297;)Ljava/util/Optional;",
+                                    "ALOAD 1", "ILOAD 2", "INVOKEDYNAMIC apply(Ljava/lang/Class;Z)Ljava/util/function/Function;",
+                                    "INVOKEVIRTUAL java/util/Optional.map(Ljava/util/function/Function;)Ljava/util/Optional;",
+                                    "INVOKESTATIC com/google/common/collect/Lists.newArrayList()Ljava/util/ArrayList;",
+                                    "INVOKEVIRTUAL java/util/Optional.orElse(Ljava/lang/Object;)Ljava/lang/Object;",
+                                    "CHECKCAST java/util/List", "ARETURN")),
+                            new Shape("lambda$getPowerTypes$6", "(Ljava/lang/Class;ZL" + POWER_HOLDER + ";)Ljava/util/List;", List.of(
+                                    "ALOAD 2", "ALOAD 0", "ILOAD 1",
+                                    "INVOKEINTERFACE " + POWER_HOLDER + ".getPowerTypes(Ljava/lang/Class;Z)Ljava/util/List;", "ARETURN")),
+                            APOLI_COMPONENT_OF[0]),
+                    "heatsink$noPowerTypes",
+                    "apoli's power types of an entity, asked by its handlers, answered at once for an entity that holds no power")
+                    .alsoRestingOn("io.github.apace100.apoli.component.PowerHolderComponentImpl", APOLI_LISTED_FROM_THE_TABLE),
             // The handler lists the owner's ModifyAttribute power types, keeps those whose attribute is this one
             // (the lambda, by reference) and returns the value as it is when they give no modifier.
             new Patch("ApoliModifyAttributeMixin", "apoli", "io.github.apace100.apoli.mixin.EntityAttributeInstanceMixin",
