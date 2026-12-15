@@ -30,7 +30,6 @@ class PatchesMatchMixinsTest {
 
     private static final String TARGET_HANDLER = "Lcom/bawnorton/mixinsquared/TargetHandler;";
     private static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
-    private static final String INJECT = "Lorg/spongepowered/asm/mixin/injection/Inject;";
 
     private static String resource(String path) throws IOException {
         try (InputStream in = PatchesMatchMixinsTest.class.getClassLoader().getResourceAsStream(path)) {
@@ -164,11 +163,10 @@ class PatchesMatchMixinsTest {
         for (Patch patch : handlerPatches()) {
             ClassNode mixin = mixinClass(patch.mixin());
             AnnotationNode declaration = annotation(annotations(mixin.visibleAnnotations, mixin.invisibleAnnotations), MIXIN);
-            MethodNode injector = injectorOf(mixin, patch);
-            AnnotationNode inject = annotation(annotations(injector.visibleAnnotations, injector.invisibleAnnotations), INJECT);
+            AnnotationNode injection = injectorAnnotation(injectorOf(mixin, patch));
 
             assertTrue((Integer) value(declaration, "priority") > 1000, patch.mixin());
-            assertEquals(List.of("@MixinSquared:Handler"), value(inject, "method"), patch.mixin());
+            assertEquals(List.of("@MixinSquared:Handler"), value(injection, "method"), patch.mixin());
         }
     }
 
@@ -184,34 +182,21 @@ class PatchesMatchMixinsTest {
         }
     }
 
-    // An injector at a handler's head takes the handler's parameters, then its callback info.
+    // An @Inject takes the patched method's parameters (a handler's or a mod's own method's), then its callback
+    // info, or the callback info alone; a @Redirect takes the redirected call's receiver and arguments, then the
+    // patched method's parameters or nothing. A wrong type there fails when the class loads, whatever require = 0
+    // says.
     @Test
-    void eachInjectorTakesItsHandlersParameters() throws IOException {
-        for (Patch patch : handlerPatches()) {
-            Type handler = Type.getMethodType(patch.handlerDescriptor());
-            Type injector = Type.getMethodType(injectorOf(mixinClass(patch.mixin()), patch).desc);
-
-            assertEquals(List.of(handler.getArgumentTypes()).stream().map(PatchesMatchMixinsTest::naming).toList(),
-                    List.of(injector.getArgumentTypes()).subList(0, handler.getArgumentTypes().length).stream()
-                            .map(PatchesMatchMixinsTest::naming).toList(), patch.mixin());
-        }
-    }
-
-    // An injector in a mod's own method may take the method's parameters: after the redirected call's own for a
-    // @Redirect, before its callback info for an @Inject. A wrong type there fails when the class loads, whatever
-    // require = 0 says.
-    @Test
-    void eachInjectorInAModsOwnMethodTakesTheMethodsParameters() throws IOException {
+    void eachInjectorTakesTheParametersItsKindAllows() throws IOException {
         for (Patch patch : HeatsinkTickMixinPlugin.PATCHES.values()) {
             MethodNode injector = injectorOf(mixinClass(patch.mixin()), patch);
-            if (targetHandlerOf(injector) != null) {
-                continue;
-            }
             List<String> taken = new ArrayList<>(List.of(Type.getMethodType(injector.desc).getArgumentTypes()).stream()
                     .map(PatchesMatchMixinsTest::naming).toList());
             taken.removeIf(type -> type.startsWith("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo"));
-            List<String> methods = List.of(Type.getMethodType(patch.handlerDescriptor()).getArgumentTypes()).stream()
-                    .map(PatchesMatchMixinsTest::naming).toList();
+            List<String> methods = new ArrayList<>(List.of(Type.getMethodType(patch.handlerDescriptor()).getArgumentTypes()).stream()
+                    .map(PatchesMatchMixinsTest::naming).toList());
+            // A handler's own callback info is not passed on to an injector in it.
+            methods.removeIf(type -> type.startsWith("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo"));
             AnnotationNode injection = injectorAnnotation(injector);
             List<String> calls = new ArrayList<>();
             if (injection.desc.endsWith("/Redirect;")) {
