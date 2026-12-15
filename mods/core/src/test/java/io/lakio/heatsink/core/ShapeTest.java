@@ -81,4 +81,16 @@ class ShapeTest {
         assertFalse(EXPECTED.fits(List.of(handler("renamedCheck", "()V", "DISSOLUTION_EFFECT", false))));
         assertFalse(EXPECTED.fits(List.of(handler("check", "(I)V", "DISSOLUTION_EFFECT", false))));
     }
+
+    // FancyMenu 3.9 tests an option before the lookup a patch answers: the call is all that patch rests on.
+    @Test
+    void aShapeOfACallFitsWhateverStandsAroundIt() {
+        Shape shape = Shape.calling("check", "()V", "INVOKEVIRTUAL " + LIVING + "." + HAS_EFFECT + "(Lnet/minecraft/class_6880;)Z");
+
+        assertTrue(shape.fits(List.of(handler("check", "()V", "DISSOLUTIONEFFECT", false))));
+        assertTrue(shape.fits(List.of(handler("check", "()V", "OTHEREFFECT", true))));
+        assertFalse(shape.fits(List.of(handler("other", "()V", "DISSOLUTIONEFFECT", false))));
+        assertFalse(Shape.calling("check", "()V", "INVOKEVIRTUAL " + LIVING + ".method_1()V")
+                .fits(List.of(handler("check", "()V", "DISSOLUTIONEFFECT", false))));
+    }
 }

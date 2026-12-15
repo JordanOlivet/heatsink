@@ -160,7 +160,7 @@ public abstract class PatchesMatchMixins {
                     Object at = value(redirection, "at");
                     String target = (String) value((AnnotationNode) (at instanceof List<?> list ? list.get(0) : at), "target");
                     String call = target.substring(1).replaceFirst(";", ".");
-                    assertTrue(shape.start().stream().anyMatch(token -> token.endsWith(" " + call)), landing.injector() + ": " + call);
+                    assertTrue(shape.held().stream().anyMatch(token -> token.endsWith(" " + call)), landing.injector() + ": " + call);
                 }
             } else {
                 AnnotationNode declaration = annotation(annotations(mixin.visibleAnnotations, mixin.invisibleAnnotations), MIXIN);
@@ -175,7 +175,7 @@ public abstract class PatchesMatchMixins {
                 if (!"HEAD".equals(value(place, "value"))) {
                     String target = (String) value(place, "target");
                     String call = target.substring(1).replaceFirst(";", ".");
-                    assertTrue(shape.start().stream().anyMatch(token -> token.endsWith(" " + call)), patch.mixin() + ": " + call);
+                    assertTrue(shape.held().stream().anyMatch(token -> token.endsWith(" " + call)), patch.mixin() + ": " + call);
                 }
             }
           }
@@ -242,6 +242,18 @@ public abstract class PatchesMatchMixins {
         }
     }
 
+    // An injector that is required stops the game at start where its call is gone, instead of leaving the patch out;
+    // the mixin configurations require by default (ADR-010, ADR-020).
+    @Test
+    void noInjectorIsRequired() throws IOException {
+        for (Patch patch : patches.values()) {
+            for (Patch.Landing landing : patch.landings()) {
+                assertEquals(0, value(injectorAnnotation(injectorNamed(mixinClass(patch.mixin()), landing.injector())), "require"),
+                        patch.mixin() + ": " + landing.injector());
+            }
+        }
+    }
+
     // An @Inject takes the patched method's parameters (a handler's or a mod's own method's), then its callback
     // info, or the callback info alone; a @Redirect takes the redirected call's receiver and arguments, then the
     // patched method's parameters or nothing. A wrong type there fails when the class loads, whatever require = 0
@@ -265,7 +277,7 @@ public abstract class PatchesMatchMixins {
                 Object at = value(injection, "at");
                 String target = (String) value((AnnotationNode) (at instanceof List<?> list ? list.get(0) : at), "target");
                 String call = target.substring(1).replaceFirst(";", ".");
-                String token = shape.start().stream().filter(candidate -> candidate.endsWith(" " + call)).findFirst()
+                String token = shape.held().stream().filter(candidate -> candidate.endsWith(" " + call)).findFirst()
                         .orElseThrow(() -> new AssertionError(landing.injector() + ": " + call + " is not in its shape"));
                 if (!token.startsWith("INVOKESTATIC ")) {
                     calls.add(naming(Type.getObjectType(target.substring(1, target.indexOf(';')))));
@@ -307,8 +319,8 @@ public abstract class PatchesMatchMixins {
         for (Patch patch : patches.values()) {
             ClassNode mixin = mixinClass(patch.mixin());
             List<String> tokens = new ArrayList<>();
-            patch.shapes().forEach(shape -> tokens.addAll(shape.start()));
-            patch.elsewhere().values().forEach(shapes -> shapes.forEach(shape -> tokens.addAll(shape.start())));
+            patch.shapes().forEach(shape -> tokens.addAll(shape.held()));
+            patch.elsewhere().values().forEach(shapes -> shapes.forEach(shape -> tokens.addAll(shape.held())));
             List<String> shadowed = new ArrayList<>();
             for (FieldNode field : mixin.fields) {
                 if (shadowsTheOtherMod(annotations(field.visibleAnnotations, field.invisibleAnnotations))) {

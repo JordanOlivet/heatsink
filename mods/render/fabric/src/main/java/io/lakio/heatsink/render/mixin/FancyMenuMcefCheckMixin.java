@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(targets = "de.keksuccino.fancymenu.util.mcef.MCEFUtil", remap = false)
 abstract class FancyMenuMcefCheckMixin {
 
-    @Redirect(method = "isMCEFLoaded()Z",
+    @Redirect(method = "isMCEFLoaded()Z", require = 0,
             at = @At(value = "INVOKE", target = "Ljava/lang/Class;forName(Ljava/lang/String;ZLjava/lang/ClassLoader;)Ljava/lang/Class;"))
     private static Class<?> heatsink$keptLookup(String name, boolean initialize, ClassLoader loader)
             throws ClassNotFoundException {
