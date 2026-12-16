@@ -41,8 +41,8 @@ abstract class WavifyRiverMemoMixin {
             at = @At(value = "INVOKE",
                     target = "Lnet/superkat/wavify/river/RiverFlow;isRiverWater(Lnet/minecraft/class_638;Lnet/minecraft/class_2338;)Z"))
     private boolean heatsink$keptRiverWater(ClientLevel level, BlockPos position) {
-        // The spawner's level is a final field of it: the one level its walks pass.
-        if (heatsink$biomes == null) {
+        // Wavify 1.5.0 passes the spawner's own level, a final field; a version that passed another gets that one's.
+        if (heatsink$biomes == null || !heatsink$biomes.of(level)) {
             heatsink$biomes = new LevelRiverBiomes(level);
         }
         return heatsink$rivers.isRiverWater(position.getX(), position.getY(), position.getZ(), heatsink$biomes);

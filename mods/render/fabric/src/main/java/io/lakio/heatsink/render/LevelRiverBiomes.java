@@ -10,7 +10,7 @@ import net.minecraft.world.level.biome.Biome;
 /**
  * A client level's river biomes, as Wavify's {@code WaterBiomes.isRiver} tells them: in the game's river tag, or in
  * the Fabric convention's. Computed here, since a patch never calls the mod through a compile dependency (ADR-007);
- * the patch rests on that method's shape. One walk's, on the render thread.
+ * the patch rests on that method's shape. A river wave spawner's, on the render thread.
  */
 public final class LevelRiverBiomes implements RiverMemo.Biomes {
 
@@ -19,6 +19,11 @@ public final class LevelRiverBiomes implements RiverMemo.Biomes {
 
     public LevelRiverBiomes(ClientLevel level) {
         this.level = level;
+    }
+
+    /** Whether these are that level's biomes. */
+    public boolean of(ClientLevel other) {
+        return level == other;
     }
 
     @Override
