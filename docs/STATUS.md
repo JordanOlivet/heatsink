@@ -25,4 +25,4 @@ Where Heatsink stands. What comes next, in order, is in `docs/ROADMAP.md`; the r
 
 ## Next
 
-- The release of Tick 0.3.0 (R-17.1, R-21, R-23.3) and of Render with R-23.2, now that R-23.4 measured them; R-23.2's F3+T with a Poke Ball shown stays to be played.
+- The release of Tick 0.3.0 (R-17.1, R-21, R-23.3) and of Render with R-23.2,, now that R-23.4 measured them.

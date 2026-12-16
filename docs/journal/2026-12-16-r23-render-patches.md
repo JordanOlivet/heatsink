@@ -63,9 +63,9 @@ By a second agent without the context, on its two commits. Nothing found against
 - The comments said the shape checks that both maps use the two lambdas, which a token for `INVOKEDYNAMIC` cannot say: reworded.
 - Kept: a mod computing Atmosfera's keys in `ClientLanguage.getOrDefault`, above; `TranslatedIdOrder` itself has no unit test, the game's boundary, its calls the lambdas' (the built jar).
 
-## Not verified
+## The reload, in game
 
-- In game: the reload of resources (F3+T) with a Poke Ball shown, which the bench does not play.
+On the user's word (2026-12-16), Wildcrest's pack driven by hand in the bench's copy (its `tools/bench/session.py`, the pack's Heatsink jars left out and those of `main` added), A2: the bench world, a Poke Ball, a Great Ball and an Ultra Ball in the hotbar, the creative inventory open; Rehearsal's `reload`, which is F3+T, then the same shots once the reload was done (FancyMenu's `resource reload: FINISHED`, 34 s). The inventory's frame, its hotbar row with the three balls, is the same to the pixel before and after (0 of 424,320 pixels differ); the HUD's hotbar 18 of 19,600, the world seen through it. The log has `patched cobblemon 1.8.4+1.21.1`, no warning or error of Heatsink, no stack naming its code or Cobblemon's handler. The toast drawn during the reload, a Poke Ball, showed no fault either.
 
 ## Measured (R-23.4)
 
