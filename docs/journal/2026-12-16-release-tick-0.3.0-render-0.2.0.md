@@ -37,9 +37,9 @@ By an agent without the context, given the diff, the listing rules and the journ
 - `tick/v0.3.0`, pushed at 17:17: run 49844001822, every job a success. `core-version`: `Core 0.1.0: 5 release tags here, 1 of them with a Core`, its first run on a tag. The publish job: `Successfully published the assets to CurseForge, Modrinth`; the GitHub Release `Heatsink: Tick 0.3.0` with `heatsink_tick-1.21.1-0.3.0.jar`, not a pre-release.
 - `render/v0.2.0`, pushed at 17:19 once Tick's run was read: run 49844538193, every job a success; `Core 0.1.0: 6 release tags here, 2 of them with a Core`; `Successfully published the assets to CurseForge, Modrinth`; the GitHub Release `Heatsink: Render 0.2.0` with `heatsink_render-1.21.1-0.2.0.jar`, not a pre-release.
 - The released jars, downloaded from the GitHub Releases: each holds `META-INF/jars/heatsink_core-0.1.0.jar` and `mixinsquared-fabric-0.3.4.jar`, and its `fabric.mod.json` declares Core `(embedded)#(ignore)` for the publisher.
+- Wildcrest ships both, updated by the user on 2026-12-16: the jars in its `mods` folder have the SHA-256 of the GitHub Releases' assets (`28fefda8…` Render, `76569f48…` Tick).
 - The runs' logs print the Modrinth project ids, as the shared workflow echoes its inputs; those ids are public already (`docs/listing/README.md`, the stores' URLs).
 
 ## Not verified
 
 - The stores' pages: Modrinth's public API answers 404 for both projects, still under the stores' first review. Both files are approved on CurseForge (the user, 2026-12-16). The pages' new texts are pasted by hand (`docs/listing/README.md`, "Publishing").
-- The released jars in Wildcrest: the pack still ships Render 0.1.0 and Tick 0.1.1, a subject of Wildcrest's.
