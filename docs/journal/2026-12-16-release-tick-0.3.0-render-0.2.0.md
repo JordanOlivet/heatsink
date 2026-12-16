@@ -41,5 +41,5 @@ By an agent without the context, given the diff, the listing rules and the journ
 
 ## Not verified
 
-- The stores' pages: Modrinth's public API answers 404 for both projects, still under the stores' first review; CurseForge's files not read. The pages' new texts are pasted by hand (`docs/listing/README.md`, "Publishing").
+- The stores' pages: Modrinth's public API answers 404 for both projects, still under the stores' first review. Both files are approved on CurseForge (the user, 2026-12-16). The pages' new texts are pasted by hand (`docs/listing/README.md`, "Publishing").
 - The released jars in Wildcrest: the pack still ships Render 0.1.0 and Tick 0.1.1, a subject of Wildcrest's.
