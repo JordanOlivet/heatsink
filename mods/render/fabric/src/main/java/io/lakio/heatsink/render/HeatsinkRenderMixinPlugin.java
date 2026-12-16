@@ -13,7 +13,7 @@ import java.util.stream.Collectors;
 public final class HeatsinkRenderMixinPlugin extends PatchPlugin {
 
     // Read from FancyMenu 3.8.1 and JourneyMap 6.0.0-beta.66, the versions Wildcrest ships (2026-12-07);
-    // ShapesFitTargetModsTest holds them against those jars. Each patch gives a class lookup its kept answer, which
+    // ShapesFitTargetModsTest holds them against those jars. These two give a class lookup its kept answer, which
     // is the same wherever the method makes it: that call is all it rests on. FancyMenu 3.9 tests an option before
     // its own.
     // Package-private for the tests, which tie each entry to its mixin and to the jars.
@@ -27,7 +27,43 @@ public final class HeatsinkRenderMixinPlugin extends PatchPlugin {
                     List.of(Shape.calling("isInstanceOf", "(Ljava/lang/Object;[Ljava/lang/String;)Z",
                             "INVOKESTATIC java/lang/Class.forName(Ljava/lang/String;)Ljava/lang/Class;")),
                     "heatsink$keptLookup",
-                    "JourneyMap's class checks, such as the radar's Pokemon check for each entity, answered from the kept lookups")
+                    "JourneyMap's class checks, such as the radar's Pokemon check for each entity, answered from the kept lookups"),
+            // Read from Cosy Critters 0.3.3 (Wildcrest, 2026-12-16). The moth spawn's start, up to its night test: the
+            // biome looked up and only tested against the overworld's tag, nothing drawn or changed before the night
+            // test, which returns by day. The patch computes that test itself (MothHours), so it rests on its shape.
+            new Patch("CosyCrittersMothMixin", "cosycritters", "pigcart.cosycritters.CosyCritters", "trySpawnMoth",
+                    List.of(new Shape("trySpawnMoth", "(Lnet/minecraft/class_638;Lnet/minecraft/class_2338;)V", List.of(
+                            "GETSTATIC pigcart/cosycritters/config/ConfigManager.config",
+                            "GETFIELD pigcart/cosycritters/config/ConfigData.spawnMoth",
+                            "IFEQ>RETURN",
+                            "GETSTATIC pigcart/cosycritters/CosyCritters.moths",
+                            "GETSTATIC pigcart/cosycritters/config/ConfigManager.config",
+                            "GETFIELD pigcart/cosycritters/config/ConfigData.maxMoths",
+                            "IF_ICMPGE>RETURN",
+                            "ALOAD 0",
+                            "ALOAD 1",
+                            "INVOKEVIRTUAL net/minecraft/class_638.method_23753(Lnet/minecraft/class_2338;)Lnet/minecraft/class_6880;",
+                            "GETSTATIC pigcart/cosycritters/CosyCritters.IS_OVERWORLD",
+                            "INVOKEINTERFACE net/minecraft/class_6880.method_40220(Lnet/minecraft/class_6862;)Z",
+                            "IFEQ>RETURN",
+                            "ALOAD 0",
+                            "INVOKESTATIC pigcart/cosycritters/Util.isDay(Lnet/minecraft/class_1937;)Z",
+                            "IFNE>RETURN"))),
+                    "heatsink$biomeByNight",
+                    "Cosy Critters' moth spawn, for each block the client animates, skips the biome lookup by day")
+                    .alsoRestingOn("pigcart.cosycritters.Util",
+                            new Shape("isDay", "(Lnet/minecraft/class_1937;)Z", List.of(
+                                    "ALOAD 0",
+                                    "INVOKEVIRTUAL net/minecraft/class_1937.method_30271()J",
+                                    "LDC 24000",
+                                    "LREM",
+                                    "LDC 13000",
+                                    "LCMP",
+                                    "IFGE",
+                                    "ICONST_1",
+                                    "GOTO>IRETURN",
+                                    "ICONST_0",
+                                    "IRETURN")))
     ).stream().collect(Collectors.toMap(Patch::mixin, Function.identity()));
 
     public HeatsinkRenderMixinPlugin() {
