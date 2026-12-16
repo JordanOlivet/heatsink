@@ -1,1 +1,1 @@
-Takes off the tick work that other mods repeat for nothing (Origins, Accessories, Better Combat, Frostiful and more), and fixes what a performance mod breaks in another mod (BCLib under C2ME). Each fix applies only where the targeted code still fits.
+Takes off the tick and world generation work that other mods repeat for nothing, and fixes what a performance mod breaks in another mod. Each fix targets one mod and applies only where its code still fits.
