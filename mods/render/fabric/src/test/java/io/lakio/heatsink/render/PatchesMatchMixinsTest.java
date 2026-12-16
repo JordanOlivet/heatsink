@@ -7,6 +7,9 @@ import java.util.Map;
 class PatchesMatchMixinsTest extends PatchesMatchMixins {
 
     PatchesMatchMixinsTest() {
-        super("heatsink_render.mixins.json", "io.lakio.heatsink.render.mixin", HeatsinkRenderMixinPlugin.PATCHES, Map.of());
+        super("heatsink_render.mixins.json", "io.lakio.heatsink.render.mixin", HeatsinkRenderMixinPlugin.PATCHES, Map.of(
+                "net/minecraft/class_638", "net/minecraft/client/multiplayer/ClientLevel",
+                "net/minecraft/class_2338", "net/minecraft/core/BlockPos",
+                "net/minecraft/class_6880", "net/minecraft/core/Holder"));
     }
 }
