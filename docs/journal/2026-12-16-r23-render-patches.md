@@ -65,5 +65,8 @@ By a second agent without the context, on its two commits. Nothing found against
 
 ## Not verified
 
-- In game: the reload of resources (F3+T) with a Poke Ball shown, which the bench does not play; Atmosfera's two redirects by ordinal, whose lines come with R-23.4's games.
-- The removed shares: R-23.4.
+- In game: the reload of resources (F3+T) with a Poke Ball shown, which the bench does not play.
+
+## Measured (R-23.4)
+
+With Tick's three, one profiled game before and after (`2026-12-16-r23-measure.md`), each patch's share of the render thread removed: Cosy Critters 2.6 points, Cobblemon 2.0, Wavify 1.6, Atmosfera 0.37, each above ADR-018's 0.3 %. Atmosfera's two redirects by ordinal applied in that game (`patched atmosfera`).

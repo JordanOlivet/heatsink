@@ -52,6 +52,6 @@ Frostiful's handler `updateIsIceSkating`, merged at the end of `LivingEntity.aiS
 
 By an agent without the context, given the diff and the rules. Nothing found against parity in the versions read: the shapes and the redirected calls, `Entity.hashCode` as the id, the capability on the entity, the two-step epoch, `getAttributes(null)`, the skates' slot, the mixins of both mods on both sides were checked in the jars. Fixed: the fixture took `@Coerce` for any injector, now a redirect's only; Frostiful's extra skates asked, understated above; a test comment that said an equal UUID could give another key; two tests that could not fail (a constant, the epoch's increment, which also logged the method handle's failure in every unit run), removed; the log line of a method handle not found now says the game stops. Kept, above: Accessories' caches emptied elsewhere, the emptying's injectors, the redirect's order out of the unit tests, the 50 ms earlier expiry.
 
-## Not verified
+## Measured (R-23.4)
 
-- The removed shares: R-23.4.
+With Render's four, one profiled game before and after (`2026-12-16-r23-measure.md`), each patch's share removed: Accessories 2.8 points of the render thread and 0.4 of the server thread, Frostiful 0.65 and 0.25, Better Combat 0.39 and 0.07; each above ADR-018's 0.3 % on the render thread. Frostiful's extra skates read stays at 0.09 % of the server thread: the patch wins on both threads.
