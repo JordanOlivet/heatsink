@@ -5,6 +5,7 @@
     "plugin": "io.lakio.heatsink.render.HeatsinkRenderMixinPlugin",
     "compatibilityLevel": "JAVA_21",
     "client": [
+        "AtmosferaKeptOrderMixin",
         "CobblemonKeptItemModelMixin",
         "CosyCrittersMothMixin",
         "FancyMenuMcefCheckMixin",
