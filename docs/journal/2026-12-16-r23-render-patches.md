@@ -1,6 +1,6 @@
 # R-23.2: Render's patches of the render thread
 
-Subject: the patches of R-23's reading (`2026-12-15-r23-render-thread.md`) whose code runs on the client alone, in Heatsink: Render, on Heatsink: Core (ADR-020). Validated by the user on 2026-12-15 ("go 1, 2, 3", Cosy Critters first). Written against the versions Wildcrest ships (2026-12-16): Cosy Critters 0.3.3, Cobblemon 1.8.4 with ModernFix 5.25.1, Wavify 1.5.0. The shares below are R-23's reading, the removable parts estimated from the bytecode, nothing measured yet: the measure is R-23.4, with Tick's patches (ADR-018).
+Subject: the patches of R-23's reading (`2026-12-15-r23-render-thread.md`) whose code runs on the client alone, in Heatsink: Render, on Heatsink: Core (ADR-020). Validated by the user on 2026-12-15 ("go 1, 2, 3", Cosy Critters first). Written against the versions Wildcrest ships (2026-12-16): Cosy Critters 0.3.3, Cobblemon 1.8.4 with ModernFix 5.25.1, Wavify 1.5.0, Atmosfera 2.7.2. The shares below are R-23's reading, the removable parts estimated from the bytecode, nothing measured yet: the measure is R-23.4, with Tick's patches (ADR-018).
 
 ## Cosy Critters: the moths looked for by day
 
@@ -27,15 +27,20 @@ Cobblemon's handler `cobblemon$overrideItemModel`, merged into `ItemRenderer.ren
 - Parity: biomes do not change during a walk (chunk updates run on the render thread between ticks); the candidates, their number and order are the mod's, which `spawn` draws from. The patch holds the shapes of `isRiverWater` and `isRiver`, computed again here.
 - Ruled out by R-23.1, not exact: reading `WaterHandler.riverWaters`, testing `isSurfaceWater` first.
 
-## Atmosfera: not written
+## Atmosfera: the order of its settings, its translations kept
 
-`ConfigModifier.getModifier` reads `AtmosferaConfig.volumeModifier`: a `TreeMap` whose comparator builds each key's text again on each comparison (`Comparator.comparing(ResourceLocation::toString)`). Keeping the value by sound needs to know when the map changes, and five calls write it: `read`, two in `loadedSoundDefinitions`, two in the configuration screen's lambdas. The estimate, about 0.25 % of the thread, is under ADR-018's line of 0.3 %. Left for the user's decision.
+`AtmosphericSound.getVolume`, for each of Atmosfera's forty ambient sounds each tick, reads `ConfigModifier.getModifier`, which reads `AtmosferaConfig.volumeModifier`: a `TreeMap` ordered by `Comparator.comparing(lambda$static$0)`, the lambda `I18n.get(id.toString())`, the identifier's text translated in the game's language. Each lookup compares some six times, so translates twelve times, each translation a `String.format`. The subtitle settings' map, `showSubtitle`, has the same order. The estimate, about 0.25 % of the thread, is under ADR-018's line of 0.3 %; written on the user's word (2026-12-16), its share measured with the others in R-23.4.
+
+- `AtmosferaKeptOrderMixin` redirects both `Comparator.comparing` calls of the static start to `TranslatedIdOrder`: the same comparison of the same texts, each kept by identifier (`KeptTextOrder`, on `StampedMemo`) until `Language.getInstance()` changes. The language manager sets it and I18n's language together at each reload, and a language's translations do not change. Off the render thread each text is made again.
+- Parity: `TranslatedIdOrder.text` is the lambdas' body, the same calls in the built jar; the maps find the same entries in the same order. The patch holds the shapes of the static start up to its two maps and of the two lambdas, the static start's only ones.
+- Ruled out: keeping each sound's volume, which needs to know when the map changes: five calls write it (`read`, `loadedSoundDefinitions`, two in the configuration screen), and a write a later version adds would go unseen. The order needs nothing of the writes.
+- Kept: after a language change the last language stays as the stamp until the next comparison, the next tick in a world.
 
 ## Verified
 
-- Unit tests (`.\gradlew.bat build` in `mods\render`, `HEATSINK_MODS_DIR` on Wildcrest's mods folder): 26 tests, `ShapesFitTargetModsTest` run and not skipped, every shape fits the pack's jars. New: `MothHoursTest` (3), `StampedMemoTest` (2), `RiverMemoTest` (5, Wavify's test against the memo on twenty random river grids, each position asked once a walk, the next walk asking again, the game's packing).
-- Each new test seen failing: in `MothHours` the day test with `<=`; in the Cosy Critters shape a constant of `isDay` changed (the shapes' test failed); in `StampedMemo` the clear removed; in `RiverMemo` five plants (the neighbours' test, the clear, the keep, two of the packing).
-- The built jar: the mixins' calls remapped to intermediary (`class_638.method_30271`, `method_23753`, `class_1092.method_4742`, `method_4744`), the target `class_918`, MixinSquared and Core in `META-INF/jars`.
+- Unit tests (`.\gradlew.bat build` in `mods\render`, `HEATSINK_MODS_DIR` on Wildcrest's mods folder): 30 tests, `ShapesFitTargetModsTest` run and not skipped, every shape fits the pack's jars. New: `MothHoursTest` (3), `StampedMemoTest` (2), `RiverMemoTest` (5, Wavify's test against the memo on twenty random river grids, each position asked once a walk, the next walk asking again, the game's packing), `KeptTextOrderTest` (4, the order against `Comparator.comparing` on forty-four identifiers, each text made once, made again for another language and off the keeping thread).
+- Each new test seen failing: in `MothHours` the day test with `<=`; in the Cosy Critters shape a constant of `isDay` changed (the shapes' test failed); in `StampedMemo` the clear removed; in `RiverMemo` five plants (the neighbours' test, the clear, the keep, two of the packing); in `KeptTextOrder` four (the order reversed, the keep, the stamp, the thread test); in the Atmosfera shape a lambda's array type changed (the shapes' test failed).
+- The built jar: the mixins' calls remapped to intermediary (`class_638.method_30271`, `method_23753`, `class_1092.method_4742`, `method_4744`, `class_2477.method_10517`, `class_1074.method_4662`), the target `class_918`, MixinSquared and Core in `META-INF/jars`.
 - The check: 10 steps passed, after the review's fixes.
 
 ## The review
@@ -50,5 +55,5 @@ By an agent without the context, given the diff and the rules. Nothing found aga
 
 ## Not verified
 
-- In game: no run yet. The `patched cosycritters`, `patched cobblemon` and `patched wavify` lines, and the reload of resources (F3+T) with a Poke Ball shown, come with R-23.4's games.
+- In game: no run yet. The `patched cosycritters`, `patched cobblemon`, `patched wavify` and `patched atmosfera` lines, and the reload of resources (F3+T) with a Poke Ball shown, come with R-23.4's games.
 - The removed shares: R-23.4.
