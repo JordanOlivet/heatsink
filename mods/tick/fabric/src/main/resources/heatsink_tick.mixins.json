@@ -5,6 +5,7 @@
     "plugin": "io.lakio.heatsink.tick.HeatsinkTickMixinPlugin",
     "compatibilityLevel": "JAVA_21",
     "mixins": [
+        "AccessoriesKeptSlotsCheckMixin",
         "AeaKeptHitboxMixin",
         "ApoliEntityPoseMixin",
         "ApoliInventorySlotsMixin",
@@ -13,8 +14,10 @@
         "ApoliModifyAttributeMixin",
         "ApoliSameEntityMixin",
         "BclibFeatureSeedMixin",
+        "BetterCombatOffhandWeaponsMixin",
         "DitherKnownBiomeMixin",
-        "EsaHealthDissolutionMixin"
+        "EsaHealthDissolutionMixin",
+        "FrostifulNoSkatesMixin"
     ],
     "injectors": {
         "defaultRequire": 1

@@ -343,7 +343,34 @@ public final class HeatsinkTickMixinPlugin extends PatchPlugin {
             // The handler returns the seed rotated by the count, then counts one more; the reset sets it to zero.
             new Patch("BclibFeatureSeedMixin", "bclib", "org.betterx.bclib.mixin.common.ChunkGeneratorMixin",
                     "bclib_updateFeatureSeed", List.of(BCLIB_ROTATION, BCLIB_RESET), "heatsink$perThreadFeatureSeed",
-                    "BCLib's feature seeds, in each chunk's decoration, counted per decoration and decorating thread")
+                    "BCLib's feature seeds, in each chunk's decoration, counted per decoration and decorating thread"),
+            // Accessories' own method (ADR-010): getHolder's slot check, its cache and the cache's emptying, which the
+            // patch's two other injectors count (Heatsink R-23).
+            new Patch("AccessoriesKeptSlotsCheckMixin", "accessories", "io.wispforest.accessories.impl.AccessoriesCapabilityImpl",
+                    "getHolder", List.of(AccessoriesShapes.GET_HOLDER, AccessoriesShapes.SLOTS_CHECK, AccessoriesShapes.CLEAR,
+                            AccessoriesShapes.CACHES),
+                    "heatsink$keptSlotsCheck",
+                    "Accessories' slot check, on each question about an entity's accessories, answered yes again for 50 ms")
+                    .alsoInjecting("clearValidationCache", "heatsink$clearing", "heatsink$cleared"),
+            // Better Combat's handler, merged into Player (Heatsink R-23). It rests on the lookup answering null for no stack.
+            new Patch("BetterCombatOffhandWeaponsMixin", "bettercombat", "net.bettercombat.mixin.player.PlayerEntityMixin",
+                    "getEquippedStack_Pre", List.of(BetterCombatShapes.HANDLER), "heatsink$mainHandOnlyForTheOffhand",
+                    "Better Combat's weapon lookups, on each read of a player's equipment, made only for the off hand")
+                    .alsoInjecting("getEquippedStack_Pre", "heatsink$offhandOnlyForTheOffhand")
+                    .alsoRestingOn("net.bettercombat.logic.WeaponRegistry", BetterCombatShapes.NULL_LOOKUP),
+            // Frostiful's handler, merged into LivingEntity, and the methods it calls in the same mixin class: the walking
+            // penalty, the skates, the skating flag (Heatsink R-23). It rests on the component keeping the flag it is
+            // given, and on the pose test reading.
+            new Patch("FrostifulNoSkatesMixin", "frostiful",
+                    "com.github.thedeathlycow.frostiful.mixins.entity.ice_skating.LivingEntityMovementMixin", "updateIsIceSkating",
+                    List.of(FrostifulShapes.HANDLER, FrostifulShapes.WALKING_PENALTY, FrostifulShapes.SKATES, FrostifulShapes.SET_SKATING,
+                            FrostifulShapes.SKATING, FrostifulShapes.SET_FLAG, FrostifulShapes.FLAG),
+                    "heatsink$positionOnlyWithSkates",
+                    "Frostiful's skating, at the end of each living entity's movement, reads the block underfoot only with skates on")
+                    .alsoInjecting("updateIsIceSkating", "heatsink$blockOnlyWithSkates")
+                    .alsoRestingOn("com.github.thedeathlycow.frostiful.entity.component.LivingEntityComponents",
+                            FrostifulShapes.COMPONENT_FLAGS, FrostifulShapes.SET_COMPONENT_FLAGS)
+                    .alsoRestingOn("com.github.thedeathlycow.frostiful.entity.IceSkater", FrostifulShapes.POSE)
     ).stream().collect(Collectors.toMap(Patch::mixin, Function.identity()));
 
     /** The patches of a handler the targeted mod merges on the client only: nothing to patch on a dedicated server. */
