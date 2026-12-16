@@ -8,7 +8,8 @@
         "CobblemonKeptItemModelMixin",
         "CosyCrittersMothMixin",
         "FancyMenuMcefCheckMixin",
-        "JourneyMapReflectionMixin"
+        "JourneyMapReflectionMixin",
+        "WavifyRiverMemoMixin"
     ],
     "injectors": {
         "defaultRequire": 1
