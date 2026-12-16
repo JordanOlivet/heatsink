@@ -58,3 +58,16 @@ G1's pauses stay: 45 remarks (about 15 ms each, up to 84) and some 180 young col
 ## Step 3: Farfield's performance lines
 
 Wildcrest's commit `83f9a99`: `performance_logs=false` for players, and the bench turns the lines on by `-Dfarfield.perfLogs=true`. Proven by the five games above, which ran with the setting off and still gave the fill times the results read.
+
+## Step 4: spark's background profiler off in Wildcrest
+
+Wildcrest's commit `9d5fe41`, on the user's word: `config/spark/config.json` is tracked with `backgroundProfiler` at false, spark's other files still ignored. The two games of step 2 without the profiler ran with that setting. The bench's rows before 2026-12-16 all ran with it on: a new reference comes first for the patches below.
+
+## What comes next
+
+Seven patches, after Heatsink: Core (R-24), which gives Render the shapes four of them need. By side (ADR-001):
+
+- Render (R-23.2): Cosy Critters first, the largest and simplest, then Cobblemon, Wavify, Atmosfera. Cobblemon's is a handler merged into `ItemRenderer`: Render embeds MixinSquared for it.
+- Tick (R-23.3): Accessories, Better Combat, Frostiful, whose code the server thread runs too.
+
+Cosy Critters' night test is in another of its classes (`Util.isDay`: the day time modulo 24000, below 13000), which the patch computes itself: it rests on that method's shape (`alsoRestingOn`), so a version that changes the hours leaves the patch out.
