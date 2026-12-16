@@ -1,1 +1,1 @@
-Takes off the server tick work that other mods repeat for nothing (Extra Spell Attributes, Origins), and fixes what a performance mod breaks in another mod (BCLib under C2ME). Each fix applies only where the targeted code still fits.
+Takes off the tick work that other mods repeat for nothing (Origins, Accessories, Better Combat, Frostiful and more), and fixes what a performance mod breaks in another mod (BCLib under C2ME). Each fix applies only where the targeted code still fits.
