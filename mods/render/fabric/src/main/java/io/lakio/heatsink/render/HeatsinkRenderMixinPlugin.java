@@ -153,8 +153,9 @@ public final class HeatsinkRenderMixinPlugin extends PatchPlugin {
                                     "ICONST_0",
                                     "IRETURN"))),
             // Read from Atmosfera 2.7.2 (Wildcrest, 2026-12-16). The static start, up to its two maps, each ordered by
-            // a key it builds with a lambda of its own: lambda$static$0 and lambda$static$1, the static start's only
-            // ones, both the translation of the identifier's text, which the order computes again (TranslatedIdOrder).
+            // a key a lambda builds, and the bodies of lambda$static$0 and lambda$static$1, both the translation of
+            // the identifier's text, which the order computes again (TranslatedIdOrder). A shape's token does not name
+            // the lambda a map is given: that each map has one of those two was read in the jar, not checked here.
             new Patch("AtmosferaKeptOrderMixin", "atmosfera", "dev.hephaestus.atmosfera.AtmosferaConfig", "<clinit>",
                     List.of(new Shape("<clinit>", "()V", List.of(
                             "INVOKESTATIC net/fabricmc/loader/api/FabricLoader.getInstance()Lnet/fabricmc/loader/api/FabricLoader;",
@@ -175,8 +176,9 @@ public final class HeatsinkRenderMixinPlugin extends PatchPlugin {
                             "INVOKESPECIAL java/util/TreeMap.<init>(Ljava/util/Comparator;)V",
                             "PUTSTATIC dev/hephaestus/atmosfera/AtmosferaConfig.SUBTITLE_MODIFIERS")),
                             translatedId("lambda$static$0"), translatedId("lambda$static$1")),
-                    "heatsink$keptOrder",
+                    "heatsink$keptVolumeOrder",
                     "Atmosfera's volume and subtitle settings, read for each of its sounds each tick, sorted by translations kept")
+                    .alsoInjecting("<clinit>", "heatsink$keptSubtitleOrder")
     ).stream().collect(Collectors.toMap(Patch::mixin, Function.identity()));
 
     /** Atmosfera's sort key: {@code I18n.get(id.toString())}. */
