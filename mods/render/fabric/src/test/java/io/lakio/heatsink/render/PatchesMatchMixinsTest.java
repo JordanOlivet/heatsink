@@ -7,16 +7,17 @@ import java.util.Map;
 class PatchesMatchMixinsTest extends PatchesMatchMixins {
 
     PatchesMatchMixinsTest() {
-        super("heatsink_render.mixins.json", "io.lakio.heatsink.render.mixin", HeatsinkRenderMixinPlugin.PATCHES, Map.of(
-                "net/minecraft/class_638", "net/minecraft/client/multiplayer/ClientLevel",
-                "net/minecraft/class_2338", "net/minecraft/core/BlockPos",
-                "net/minecraft/class_6880", "net/minecraft/core/Holder",
-                "net/minecraft/class_1087", "net/minecraft/client/resources/model/BakedModel",
-                "net/minecraft/class_1091", "net/minecraft/client/resources/model/ModelResourceLocation",
-                "net/minecraft/class_1092", "net/minecraft/client/resources/model/ModelManager",
-                "net/minecraft/class_1799", "net/minecraft/world/item/ItemStack",
-                "net/minecraft/class_811", "net/minecraft/world/item/ItemDisplayContext",
-                "net/minecraft/class_4587", "com/mojang/blaze3d/vertex/PoseStack",
-                "net/minecraft/class_4597", "net/minecraft/client/renderer/MultiBufferSource"));
+        super("heatsink_render.mixins.json", "io.lakio.heatsink.render.mixin", HeatsinkRenderMixinPlugin.PATCHES, Map.ofEntries(
+                Map.entry("net/minecraft/class_638", "net/minecraft/client/multiplayer/ClientLevel"),
+                Map.entry("net/minecraft/class_2338", "net/minecraft/core/BlockPos"),
+                Map.entry("net/minecraft/class_6880", "net/minecraft/core/Holder"),
+                Map.entry("net/minecraft/class_1087", "net/minecraft/client/resources/model/BakedModel"),
+                Map.entry("net/minecraft/class_1091", "net/minecraft/client/resources/model/ModelResourceLocation"),
+                Map.entry("net/minecraft/class_1092", "net/minecraft/client/resources/model/ModelManager"),
+                Map.entry("net/minecraft/class_1799", "net/minecraft/world/item/ItemStack"),
+                Map.entry("net/minecraft/class_811", "net/minecraft/world/item/ItemDisplayContext"),
+                Map.entry("net/minecraft/class_4587", "com/mojang/blaze3d/vertex/PoseStack"),
+                Map.entry("net/minecraft/class_4597", "net/minecraft/client/renderer/MultiBufferSource"),
+                Map.entry("net/minecraft/class_746", "net/minecraft/client/player/LocalPlayer")));
     }
 }
