@@ -40,3 +40,4 @@ __pycache__/
 local.properties
 # A unit test run: the game's logger writes there
 mods/*/fabric/logs/
+.claude/worktrees/
