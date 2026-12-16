@@ -32,6 +32,7 @@ public abstract class PatchesMatchMixins {
 
     private static final String TARGET_HANDLER = "Lcom/bawnorton/mixinsquared/TargetHandler;";
     private static final String MIXIN = "Lorg/spongepowered/asm/mixin/Mixin;";
+    private static final String COERCE = "Lorg/spongepowered/asm/mixin/injection/Coerce;";
 
     private final String mixinConfig;
     private final String mixinPackage;
@@ -160,7 +161,8 @@ public abstract class PatchesMatchMixins {
                     Object at = value(redirection, "at");
                     String target = (String) value((AnnotationNode) (at instanceof List<?> list ? list.get(0) : at), "target");
                     String call = target.substring(1).replaceFirst(";", ".");
-                    assertTrue(shape.held().stream().anyMatch(token -> token.endsWith(" " + call)), landing.injector() + ": " + call);
+                    assertTrue(heldWhereMerged(shape, patch, mixin).stream().anyMatch(token -> token.endsWith(" " + call)),
+                            landing.injector() + ": " + call);
                 }
             } else {
                 AnnotationNode declaration = annotation(annotations(mixin.visibleAnnotations, mixin.invisibleAnnotations), MIXIN);
@@ -199,6 +201,26 @@ public abstract class PatchesMatchMixins {
                 }
             }
         }
+    }
+
+    /**
+     * The tokens a shape holds as an injector finds them. A handler's calls on its own mixin class (a method the
+     * game class has, which the mixin class extends) are made on the game class once Mixin merges the handler there.
+     */
+    private List<String> heldWhereMerged(Shape shape, Patch patch, ClassNode mixin) {
+        AnnotationNode declaration = annotation(annotations(mixin.visibleAnnotations, mixin.invisibleAnnotations), MIXIN);
+        List<String> held = new ArrayList<>(shape.held());
+        String foreign = " " + patch.foreignMixin().replace('.', '/') + ".";
+        for (Object merged : (List<?>) value(declaration, "value")) {
+            String mojang = ((Type) merged).getInternalName();
+            mojangNames.forEach((intermediary, name) -> {
+                if (name.equals(mojang)) {
+                    shape.held().stream().filter(token -> token.contains(foreign))
+                            .forEach(token -> held.add(token.replace(foreign, " " + intermediary + ".")));
+                }
+            });
+        }
+        return held;
     }
 
     /** The injector's own annotation (@Inject, @ModifyExpressionValue...): the one that names a method. */
@@ -257,16 +279,27 @@ public abstract class PatchesMatchMixins {
     // An @Inject takes the patched method's parameters (a handler's or a mod's own method's), then its callback
     // info, or the callback info alone; a @Redirect takes the redirected call's receiver and arguments, then the
     // patched method's parameters or nothing. A wrong type there fails when the class loads, whatever require = 0
-    // says.
+    // says. A redirect's parameter marked @Coerce may be Object for a class of the other mod, which Heatsink does not
+    // compile against.
     @Test
     void eachInjectorTakesTheParametersItsKindAllows() throws IOException {
         for (Patch patch : patches.values()) {
           for (Patch.Landing landing : patch.landings()) {
-            MethodNode injector = injectorNamed(mixinClass(patch.mixin()), landing.injector());
+            ClassNode mixin = mixinClass(patch.mixin());
+            MethodNode injector = injectorNamed(mixin, landing.injector());
             Shape shape = patch.shapeOf(landing.handler());
-            List<String> taken = new ArrayList<>(List.of(Type.getMethodType(injector.desc).getArgumentTypes()).stream()
-                    .map(this::naming).toList());
-            taken.removeIf(type -> type.startsWith("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo"));
+            Type[] arguments = Type.getMethodType(injector.desc).getArgumentTypes();
+            // Only a redirect's @Coerce was proven in game (R-23.3).
+            boolean redirect = injectorAnnotation(injector).desc.endsWith("/Redirect;");
+            List<String> taken = new ArrayList<>();
+            List<Boolean> coerced = new ArrayList<>();
+            for (int index = 0; index < arguments.length; index++) {
+                String type = naming(arguments[index]);
+                if (!type.startsWith("Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo")) {
+                    taken.add(type);
+                    coerced.add(redirect && coerced(injector, index));
+                }
+            }
             List<String> methods = new ArrayList<>(List.of(Type.getMethodType(shape.descriptor()).getArgumentTypes()).stream()
                     .map(this::naming).toList());
             // A handler's own callback info is not passed on to an injector in it.
@@ -277,7 +310,8 @@ public abstract class PatchesMatchMixins {
                 Object at = value(injection, "at");
                 String target = (String) value((AnnotationNode) (at instanceof List<?> list ? list.get(0) : at), "target");
                 String call = target.substring(1).replaceFirst(";", ".");
-                String token = shape.held().stream().filter(candidate -> candidate.endsWith(" " + call)).findFirst()
+                List<String> held = targetHandlerOf(injector) != null ? heldWhereMerged(shape, patch, mixin) : shape.held();
+                String token = held.stream().filter(candidate -> candidate.endsWith(" " + call)).findFirst()
                         .orElseThrow(() -> new AssertionError(landing.injector() + ": " + call + " is not in its shape"));
                 if (!token.startsWith("INVOKESTATIC ")) {
                     calls.add(naming(Type.getObjectType(target.substring(1, target.indexOf(';')))));
@@ -286,10 +320,22 @@ public abstract class PatchesMatchMixins {
             }
             List<String> withTheMethods = new ArrayList<>(calls);
             withTheMethods.addAll(methods);
-            assertTrue(taken.equals(calls) || taken.equals(withTheMethods),
+            assertTrue(takes(taken, coerced, calls) || takes(taken, coerced, withTheMethods),
                     landing.injector() + " takes " + taken + ", neither " + calls + " nor " + withTheMethods);
           }
         }
+    }
+
+    private static boolean takes(List<String> taken, List<Boolean> coerced, List<String> expected) {
+        if (taken.size() != expected.size()) {
+            return false;
+        }
+        for (int index = 0; index < taken.size(); index++) {
+            if (!taken.get(index).equals(expected.get(index)) && !(coerced.get(index) && coercible(taken.get(index), expected.get(index)))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     // A @Redirect hands back what the redirected call returned: another type fails when the class loads.
@@ -309,6 +355,26 @@ public abstract class PatchesMatchMixins {
                         landing.injector());
             }
         }
+    }
+
+    /** Whether a type an injector takes stands, through @Coerce, for an object type of the other mod. */
+    private static boolean coercible(String handed, String expected) {
+        return handed.equals("Ljava/lang/Object;") && expected.startsWith("L");
+    }
+
+    /** Whether the injector's parameter at that index is marked @Coerce. */
+    private static boolean coerced(MethodNode injector, int index) {
+        for (List<AnnotationNode>[] parameters : List.of(nonNull(injector.visibleParameterAnnotations), nonNull(injector.invisibleParameterAnnotations))) {
+            if (index < parameters.length && parameters[index] != null && annotation(parameters[index], COERCE) != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<AnnotationNode>[] nonNull(List<AnnotationNode>[] parameters) {
+        return parameters == null ? new List[0] : parameters;
     }
 
     // A member another mod's mixin merged into a game class, read by a @Shadow that is not remapped, is not there
