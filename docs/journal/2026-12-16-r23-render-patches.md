@@ -1,0 +1,54 @@
+# R-23.2: Render's patches of the render thread
+
+Subject: the patches of R-23's reading (`2026-12-15-r23-render-thread.md`) whose code runs on the client alone, in Heatsink: Render, on Heatsink: Core (ADR-020). Validated by the user on 2026-12-15 ("go 1, 2, 3", Cosy Critters first). Written against the versions Wildcrest ships (2026-12-16): Cosy Critters 0.3.3, Cobblemon 1.8.4 with ModernFix 5.25.1, Wavify 1.5.0. The shares below are R-23's reading, the removable parts estimated from the bytecode, nothing measured yet: the measure is R-23.4, with Tick's patches (ADR-018).
+
+## Cosy Critters: the moths looked for by day
+
+`CosyCritters.trySpawnMoth`, static, runs for each block the client animates (about 1300 a tick, 2.55 % of the render thread). Its order: the moth option, the moth count, the block's biome looked up and tested against the overworld's tag, then `Util.isDay`, which returns by day, then the block light, the sky, the spawn. Nothing is drawn or changed before the night test.
+
+- `CosyCrittersMothMixin` redirects the biome lookup: by day it hands back a holder in no tag (`Holder.direct(null)`, whose `is(tag)` is false in 1.21.1), the overworld test fails and the method returns where the night test would have. At night the mod's own lookup runs, with one more read of the day time.
+- `MothHours.isDay` is the mod's expression on the same value (`dayTime() % 24000 < 13000`, on a long). The patch holds the shape of `Util.isDay` (`alsoRestingOn`) and of the method's start up to its night test.
+- A `@Redirect` rather than an `@Inject` that cancels: no callback object on each of the 1300 calls (ADR-019).
+
+## Cobblemon with ModernFix: the 2D item models kept
+
+Cobblemon's handler `cobblemon$overrideItemModel`, merged into `ItemRenderer.render`, asks the model manager for a 2D model (Poke Balls, Pokedexes, TMs, wearables, in a menu or a frame) and, unless it is the model it was given, draws again with it, which runs the handler once more. ModernFix's dynamic resources bake that model on each request (`loadBakedModelDynamic`: baked, then taken out of `bakedTopLevelModels`): two bakes for each item drawn. 1.65 % of the render thread.
+
+- `CobblemonKeptItemModelMixin`, through MixinSquared (now embedded in Render's jar, the release Tick embeds), redirects that call: the model is kept on the item renderer by its location (`StampedMemo`), and dropped when the model manager's missing model changes, which is baked again at each reload. Off the render thread the call goes to the manager.
+- Parity: a kept model is the one a new bake gives. Cobblemon tests it against the model it was given (`equals`, else the particle sprite's name and size) and draws with it; the second pass of the handler now finds the same object, where it found an equal sprite before: the same branch. ModernFix's client integrations (`onBakedModelLoad`) run once per reload for those models instead of once per draw.
+- It rests on the call alone (`Shape.calling`): a kept answer of `getModel`, the same wherever the handler asks it. The 3D path (`cobblemon$getItemModel`) was not read for the same cost; not patched.
+
+## Wavify: the river test asked once per biome
+
+`RiverSpawner.findCandidates` walks, every ten ticks, the water columns within the river wave radius (up to some 9850), and asks `RiverFlow.isRiverWater` of each: the column's biome, then its eight neighbours' at the same height, the neighbours mostly shared with the next columns. 2.35 % of the render thread, its walks some 4 ms on two frames a second.
+
+- `WavifyRiverMemoMixin` redirects that call in the walk to `RiverMemo`, which keeps each position's answer (a fastutil map on the game's packing of a position) and is cleared by an `@Inject` at the walk's head. `LevelRiverBiomes` is `WaterBiomes.isRiver`: the game's river tag or the Fabric convention's.
+- Only the walk's call is patched: Wavify's scan threads call `isRiverWater` too, and the memo is the render thread's, a field of the spawner.
+- Parity: biomes do not change during a walk (chunk updates run on the render thread between ticks); the candidates, their number and order are the mod's, which `spawn` draws from. The patch holds the shapes of `isRiverWater` and `isRiver`, computed again here.
+- Ruled out by R-23.1, not exact: reading `WaterHandler.riverWaters`, testing `isSurfaceWater` first.
+
+## Atmosfera: not written
+
+`ConfigModifier.getModifier` reads `AtmosferaConfig.volumeModifier`: a `TreeMap` whose comparator builds each key's text again on each comparison (`Comparator.comparing(ResourceLocation::toString)`). Keeping the value by sound needs to know when the map changes, and five calls write it: `read`, two in `loadedSoundDefinitions`, two in the configuration screen's lambdas. The estimate, about 0.25 % of the thread, is under ADR-018's line of 0.3 %. Left for the user's decision.
+
+## Verified
+
+- Unit tests (`.\gradlew.bat build` in `mods\render`, `HEATSINK_MODS_DIR` on Wildcrest's mods folder): 26 tests, `ShapesFitTargetModsTest` run and not skipped, every shape fits the pack's jars. New: `MothHoursTest` (3), `StampedMemoTest` (2), `RiverMemoTest` (5, Wavify's test against the memo on twenty random river grids, each position asked once a walk, the next walk asking again, the game's packing).
+- Each new test seen failing: in `MothHours` the day test with `<=`; in the Cosy Critters shape a constant of `isDay` changed (the shapes' test failed); in `StampedMemo` the clear removed; in `RiverMemo` five plants (the neighbours' test, the clear, the keep, two of the packing).
+- The built jar: the mixins' calls remapped to intermediary (`class_638.method_30271`, `method_23753`, `class_1092.method_4742`, `method_4744`), the target `class_918`, MixinSquared and Core in `META-INF/jars`.
+- The check: 10 steps passed, after the review's fixes.
+
+## The review
+
+By an agent without the context, given the diff and the rules. Nothing found against parity: the shapes, the redirected calls, `Holder.Direct`, ModernFix's bake and its missing model baked again at each reload, Cobblemon's priority and Wavify's final level were checked in the jars. Fixed or recorded:
+
+- `CLAUDE.md` and the ADRs said only Tick reaches handlers through MixinSquared: ADR-021, and `CLAUDE.md`'s architecture.
+- Wavify's level was taken from the walk's first call for good, which only Wavify 1.5.0's final field makes right: the biomes are made again when another level comes.
+- Cobblemon's redirect tested the model for null, which `getModel` never gives: removed.
+- Kept: the last reload's models stay on the item renderer until Cobblemon's next 2D draw (ADR-021); ModernFix's per-bake log lines and its client integrations run once per reload for those models instead of each draw.
+- Kept: if Wavify's head injection did not land while its redirect did, the plugin's warning would say that part runs the mod's code, where the memo would never be cleared. An injection at a method's head lands whenever the method is there, which the redirect's landing proves.
+
+## Not verified
+
+- In game: no run yet. The `patched cosycritters`, `patched cobblemon` and `patched wavify` lines, and the reload of resources (F3+T) with a Poke Ball shown, come with R-23.4's games.
+- The removed shares: R-23.4.
