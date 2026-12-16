@@ -6,6 +6,8 @@ Subject: the release of the patches of R-17.1, R-21 and R-23.3 as Tick 0.3.0, an
 
 - One pull request for both versions and both store pages, then two tags, `tick/v0.3.0` first, `render/v0.2.0` once Tick's run is read (the user, 2026-12-16).
 - The roadmap: a section per mod under "Released", Tick 0.3.0 with R-17, R-21, R-23 and R-24, and R-25, the release; Render 0.2.0 with R-26, the release of R-23.2 (the user, 2026-12-16).
+- The store pages' summaries name no mod, on the user's word (2026-12-16): the list had grown too long; the pages' bodies name them.
+- The changelogs: the commits' subjects since each mod's last tag, among them the fixes of patches never released (the reviews of R-17, R-21 and R-23); kept as they are (the user, 2026-12-16).
 
 ## The store pages
 
@@ -28,3 +30,16 @@ By an agent without the context, given the diff, the listing rules and the journ
 
 - The check: 10 steps passed, after the review's fixes. Core's step: `Core 0.1.0: 4 release tags here, 0 of them with a Core`.
 - The changelogs the release workflows will build (`git log <previous tag>..HEAD -- mods/<mod> mods/core`, without docs, chore, ci and test): read before the tags.
+
+## Merged and published
+
+- PR 25, merged by rebase on 2026-12-16 (`8b8b55f`), its CI green on its head (`check: 10 steps passed`, both builds).
+- `tick/v0.3.0`, pushed at 17:17: run 49844001822, every job a success. `core-version`: `Core 0.1.0: 5 release tags here, 1 of them with a Core`, its first run on a tag. The publish job: `Successfully published the assets to CurseForge, Modrinth`; the GitHub Release `Heatsink: Tick 0.3.0` with `heatsink_tick-1.21.1-0.3.0.jar`, not a pre-release.
+- `render/v0.2.0`, pushed at 17:19 once Tick's run was read: run 49844538193, every job a success; `Core 0.1.0: 6 release tags here, 2 of them with a Core`; `Successfully published the assets to CurseForge, Modrinth`; the GitHub Release `Heatsink: Render 0.2.0` with `heatsink_render-1.21.1-0.2.0.jar`, not a pre-release.
+- The released jars, downloaded from the GitHub Releases: each holds `META-INF/jars/heatsink_core-0.1.0.jar` and `mixinsquared-fabric-0.3.4.jar`, and its `fabric.mod.json` declares Core `(embedded)#(ignore)` for the publisher.
+- The runs' logs print the Modrinth project ids, as the shared workflow echoes its inputs; those ids are public already (`docs/listing/README.md`, the stores' URLs).
+
+## Not verified
+
+- The stores' pages: Modrinth's public API answers 404 for both projects, still under the stores' first review; CurseForge's files not read. The pages' new texts are pasted by hand (`docs/listing/README.md`, "Publishing").
+- The released jars in Wildcrest: the pack still ships Render 0.1.0 and Tick 0.1.1, a subject of Wildcrest's.
