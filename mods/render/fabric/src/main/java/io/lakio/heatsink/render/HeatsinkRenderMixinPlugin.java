@@ -151,8 +151,44 @@ public final class HeatsinkRenderMixinPlugin extends PatchPlugin {
                                     "ICONST_1",
                                     "GOTO>IRETURN",
                                     "ICONST_0",
-                                    "IRETURN")))
+                                    "IRETURN"))),
+            // Read from Atmosfera 2.7.2 (Wildcrest, 2026-12-16). The static start, up to its two maps, each ordered by
+            // a key it builds with a lambda of its own: lambda$static$0 and lambda$static$1, the static start's only
+            // ones, both the translation of the identifier's text, which the order computes again (TranslatedIdOrder).
+            new Patch("AtmosferaKeptOrderMixin", "atmosfera", "dev.hephaestus.atmosfera.AtmosferaConfig", "<clinit>",
+                    List.of(new Shape("<clinit>", "()V", List.of(
+                            "INVOKESTATIC net/fabricmc/loader/api/FabricLoader.getInstance()Lnet/fabricmc/loader/api/FabricLoader;",
+                            "INVOKEINTERFACE net/fabricmc/loader/api/FabricLoader.getConfigDir()Ljava/nio/file/Path;",
+                            "LDC atmosfera.json",
+                            "INVOKEINTERFACE java/nio/file/Path.resolve(Ljava/lang/String;)Ljava/nio/file/Path;",
+                            "PUTSTATIC dev/hephaestus/atmosfera/AtmosferaConfig.CONFIG_PATH",
+                            "NEW java/util/TreeMap",
+                            "DUP",
+                            "INVOKEDYNAMIC apply()Ljava/util/function/Function;",
+                            "INVOKESTATIC java/util/Comparator.comparing(Ljava/util/function/Function;)Ljava/util/Comparator;",
+                            "INVOKESPECIAL java/util/TreeMap.<init>(Ljava/util/Comparator;)V",
+                            "PUTSTATIC dev/hephaestus/atmosfera/AtmosferaConfig.VOLUME_MODIFIERS",
+                            "NEW java/util/TreeMap",
+                            "DUP",
+                            "INVOKEDYNAMIC apply()Ljava/util/function/Function;",
+                            "INVOKESTATIC java/util/Comparator.comparing(Ljava/util/function/Function;)Ljava/util/Comparator;",
+                            "INVOKESPECIAL java/util/TreeMap.<init>(Ljava/util/Comparator;)V",
+                            "PUTSTATIC dev/hephaestus/atmosfera/AtmosferaConfig.SUBTITLE_MODIFIERS")),
+                            translatedId("lambda$static$0"), translatedId("lambda$static$1")),
+                    "heatsink$keptOrder",
+                    "Atmosfera's volume and subtitle settings, read for each of its sounds each tick, sorted by translations kept")
     ).stream().collect(Collectors.toMap(Patch::mixin, Function.identity()));
+
+    /** Atmosfera's sort key: {@code I18n.get(id.toString())}. */
+    private static Shape translatedId(String lambda) {
+        return new Shape(lambda, "(Lnet/minecraft/class_2960;)Ljava/lang/String;", List.of(
+                "ALOAD 0",
+                "INVOKEVIRTUAL net/minecraft/class_2960.toString()Ljava/lang/String;",
+                "ICONST_0",
+                "ANEWARRAY java/lang/Object",
+                "INVOKESTATIC net/minecraft/class_1074.method_4662(Ljava/lang/String;[Ljava/lang/Object;)Ljava/lang/String;",
+                "ARETURN"));
+    }
 
     public HeatsinkRenderMixinPlugin() {
         // No client handler to set apart: the whole mod is client only.
