@@ -11,14 +11,14 @@ Fabric · Minecraft 1.21.1 · client only
 - **Wavify**: every half second, Wavify walks the water around you to find river spots for its waves, and checks the biome of each spot and of its eight neighbours, most of them shared with the next spot. Heatsink: Render checks each spot once per walk.
 - **Atmosfera**: for each of its forty ambient sounds, each tick, Atmosfera finds the sound's volume setting in a list sorted by the settings' names in your language, and translates those names again at each comparison. Heatsink: Render keeps each translated name until the language changes.
 
-The targeted mods give the same answers as before, only faster.
+The targeted mods give the same answers and draw the same models as before, only faster.
 
 ## Measured
 
-In the modpack where they were found, in one game without Heatsink: Render and one with it, back to back, in three places:
+In the modpack where they were found, in three places:
 
-- FancyMenu's and JourneyMap's checks took 7 % of the render thread at the spawn; with Heatsink: Render, none. The 1 % lows rose by 5 to 17 %; the mean frame rate by 3 % at the spawn, 0 % in a forest and 9 % on a mountain top, where only the last stands out of the 5 % two games of the same pack can differ by.
-- New in 0.2.0, the share of the render thread's time each targeted code took, without and with Heatsink: Render: Cosy Critters' moth check 2.6 %, none; Cobblemon's flat models 2.05 %, 0.05 %; Wavify's walk 2.8 %, 1.2 %; Atmosfera's volumes 0.86 %, 0.49 %. With Heatsink: Tick 0.3.0's fixes of the client in the same games, the render thread's share of all these fell from 13.1 % to 2.7 %, and the frame rate rose by 2.1 % and the 1 % lows by 5.2 %, a gain one game on each side cannot tell apart from the difference between two games.
+- In one game without Heatsink: Render and one with it, back to back, FancyMenu's and JourneyMap's checks took 7 % of the render thread at the spawn; with Heatsink: Render, none. The 1 % lows rose by 5 to 17 %; the mean frame rate by 3 % at the spawn, 0 % in a forest and 9 % on a mountain top, where only the last stands out of the 5 % two games of the same pack can differ by.
+- New in 0.2.0, in one game with Heatsink: Render 0.1.0's fixes and one with 0.2.0's, back to back, the profiler on in both, on another machine, the share of the render thread's time each targeted code took before and after: Cosy Critters' moth check 2.6 %, none; Cobblemon's flat models 2.05 %, 0.05 %; Wavify's walk 2.8 %, 1.2 %; Atmosfera's volumes 0.86 %, 0.49 %. With Heatsink: Tick 0.3.0's fixes of the client in the same games, the render thread's share of all these fell from 13.1 % to 2.7 %, and the frame rate rose by 2.1 % and the 1 % lows by 5.2 %, a gain one game on each side cannot tell apart from the difference between two games.
 
 Expect the gain to depend on your pack.
 
