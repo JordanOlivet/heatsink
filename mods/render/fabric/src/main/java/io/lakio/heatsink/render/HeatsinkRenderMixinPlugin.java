@@ -63,7 +63,18 @@ public final class HeatsinkRenderMixinPlugin extends PatchPlugin {
                                     "ICONST_1",
                                     "GOTO>IRETURN",
                                     "ICONST_0",
-                                    "IRETURN")))
+                                    "IRETURN"))),
+            // Read from Cobblemon 1.8.4 with ModernFix 5.25.1 (Wildcrest, 2026-12-16). The model is kept for the
+            // location asked, until the model manager reloads: the same answer wherever the handler asks it, so the
+            // call is all the patch rests on.
+            new Patch("CobblemonKeptItemModelMixin", "cobblemon", "com.cobblemon.mod.common.mixin.client.ItemRendererMixin",
+                    "cobblemon$overrideItemModel",
+                    List.of(Shape.calling("cobblemon$overrideItemModel",
+                            "(Lnet/minecraft/class_1799;Lnet/minecraft/class_811;ZLnet/minecraft/class_4587;Lnet/minecraft/class_4597;II"
+                                    + "Lnet/minecraft/class_1087;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V",
+                            "INVOKEVIRTUAL net/minecraft/class_1092.method_4742(Lnet/minecraft/class_1091;)Lnet/minecraft/class_1087;")),
+                    "heatsink$keptModel",
+                    "Cobblemon's 2D item models, asked twice on each draw in a menu, kept until the models reload")
     ).stream().collect(Collectors.toMap(Patch::mixin, Function.identity()));
 
     public HeatsinkRenderMixinPlugin() {
