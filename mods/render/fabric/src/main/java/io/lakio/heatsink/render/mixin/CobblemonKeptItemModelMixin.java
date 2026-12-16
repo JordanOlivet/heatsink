@@ -23,7 +23,8 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 @Mixin(value = ItemRenderer.class, priority = 1500)
 abstract class CobblemonKeptItemModelMixin {
 
-    // The item renderer's own models, which die with it (ADR-019); the render thread's alone.
+    // The item renderer's own models, which die with it (ADR-019); the render thread's alone. After a reload the last
+    // reload's models stay until Cobblemon's next 2D model is drawn: a few dozen models at most (ADR-021).
     @Unique
     private final StampedMemo<ModelResourceLocation, BakedModel> heatsink$models2d = new StampedMemo<>();
 
@@ -40,9 +41,7 @@ abstract class CobblemonKeptItemModelMixin {
         BakedModel kept = heatsink$models2d.get(manager.getMissingModel(), location);
         if (kept == null) {
             kept = manager.getModel(location);
-            if (kept != null) {
-                heatsink$models2d.put(location, kept);
-            }
+            heatsink$models2d.put(location, kept);
         }
         return kept;
     }
