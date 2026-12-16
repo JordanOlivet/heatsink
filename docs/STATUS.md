@@ -21,3 +21,7 @@ Where Heatsink stands. What comes next, in order, is in `docs/ROADMAP.md`; the r
 - Patched on 2026-12-16, not released (R-23.2, `docs/journal/2026-12-16-r23-render-patches.md`): four Render patches of the render thread, Cosy Critters' moth spawn by day, Cobblemon's 2D item models under ModernFix, Wavify's river wave walk, Atmosfera's settings order, about 6 points of its profile by R-23's estimate, not yet run in game nor measured (R-23.4). Render embeds MixinSquared for Cobblemon's handler (ADR-021). Atmosfera's, estimated under ADR-018's line, was written on the user's word.
 - Patched on 2026-12-16, not released (R-23.3, `docs/journal/2026-12-16-r23-tick-patches.md`): three Tick patches of code both threads run, Accessories' slot check kept yes for 50 ms, Better Combat's weapon lookups only for the off hand, Frostiful's block underfoot read only with skates, about 3 points of the render thread's profile by R-23's estimate. All three applied in a bench game, where Accessories' kept yes matched the mod's own answer 24.6 million times out of 24.6 million; not yet measured (R-23.4).
 - The four store projects: ids in `docs/listing/README.md`, texts and icons in `docs/listing/` and `docs/art/icons/`.
+
+## Next
+
+- R-23.4, the measure of R-23's seven patches together, then the release of Tick 0.3.0 (R-17.1, R-21, R-23.3) and of Render with R-23.2: the release waits for the measure (the user, 2026-12-16).
